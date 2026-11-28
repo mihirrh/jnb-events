@@ -134,6 +134,7 @@ Uploaded images go to `src/assets/media/` (subfolder per type: `hero`, `gallery`
    - **Event date** (newest first)
    - **Show on the homepage** - tick for the featured section
 3. Under **Photos**, add each photo: upload the file and write its **description (alt text)**, e.g. "Ivory and gold mandap with hanging lights". The **first photo is the cover**.
+   If a photo is portrait or near-square and its full composition should stay visible, set its optional **Aspect ratio override** to its width divided by height (for example `0.933`).
 4. Optionally add a **Video path** such as `/videos/haldi-ceremony-stage-detail.mp4` for an MP4 stored under `public/`, with a short video description.
 5. Leave **Published** ticked (the default) and save. The project appears in `/gallery/`, its category page, and (if featured) the homepage. Replace its photos whenever real event photography is ready; update the alt text to describe each new image.
 

@@ -102,7 +102,7 @@ const ldImages = await Promise.all(data.images.slice(0, 6).map(async (im) => new
                     src={im.image}
                     alt={im.alt}
                     sizes={full ? '(min-width:1280px) 1180px, 94vw' : '(min-width:1280px) 580px, (min-width:640px) 47vw, 94vw'}
-                    ratio={i === 0 ? 16 / 9 : full ? 16 / 9 : 4 / 3}
+                    ratio={im.aspectRatio ?? (i === 0 ? 16 / 9 : full ? 16 / 9 : 4 / 3)}
                     widths={full ? [640, 1024, 1536, 2000, 2400] : [480, 768, 1024, 1536, 1920]}
                     class="media-zoom"
                     priority={i === 0}

@@ -488,6 +488,7 @@ content:
         fields:
           - { name: image, label: Photo, type: image, required: true, options: { path: src/assets/media/gallery } }
           - { name: alt, label: Photo description (alt text), type: string, required: true, description: "Describe what is in the photo, e.g. 'Ivory and gold mandap with hanging lights'." }
+          - { name: aspectRatio, label: Aspect ratio override (optional), type: number, description: "Width divided by height. Leave blank for the standard gallery layout; use 0.933 to show a near-square photo without cropping." }
       - { name: video, label: Video path (optional, stored under public), type: string, description: "For example /videos/haldi-ceremony-stage-detail.mp4" }
       - { name: videoCaption, label: Video description (optional), type: string }
       - { name: seoDescription, label: Search description (optional), type: text, options: { maxlength: 170 } }

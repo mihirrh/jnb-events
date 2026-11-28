@@ -8,6 +8,7 @@ featured: true
 images:
   - image: /src/assets/media/gallery/welcome-decor-ganesha-statue-pink-burgundy-floral-arch.jpeg
     alt: An indoor welcome display featuring a carved beige Ganesha statue seated on a circular white plinth, framed by a full floral ring arch of blush pink, peach, and deep burgundy roses against white pleated drapery, with glass cylinder floating candles and scattered roses.
+    aspectRatio: 0.933
   - image: /src/assets/media/gallery/entrance-decor-ganesha-statue-white-roses-lanterns.jpeg
     alt: An outdoor venue entrance display on a stone-tiled patio featuring a carved beige Ganesha statue wearing a floral garland nestled inside dense arrangements of all-white roses and baby's breath, accented by white candle lanterns.
   - image: /src/assets/media/gallery/welcome-decor-outdoor-ganesha-gazebo-pink-roses.jpeg
