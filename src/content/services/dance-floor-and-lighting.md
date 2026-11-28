@@ -8,6 +8,7 @@ image: /src/assets/media/services/placeholder-dancefloor.jpg
 imageAlt: White LED starlit dance floor hire in Leicester with twinkling lights, surrounded by ambient wedding uplighting and DJ stage production.
 secondImage: /src/assets/media/gallery/placeholder-night-3.jpg
 secondImageAlt: Architectural venue uplighting and moving head beam lighting transforming an Asian wedding reception in the Midlands.
+keyPointsHeading: What we offer
 keyPoints:
   - "Gloss white and black LED starlit dance floors in custom dimensions"
   - "Wireless battery-powered RGBW architectural perimeter uplighting"

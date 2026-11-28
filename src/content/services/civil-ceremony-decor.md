@@ -8,6 +8,7 @@ image: /src/assets/media/services/floral_planter_aisle_mandap.jpg
 imageAlt: Beautiful white aisle runner lined with lush peach and orange floral arrangements in carved wooden planters for a luxury wedding ceremony in Leicester.
 secondImage: /src/assets/media/services/outdoor_ganesh_welcome_sign.jpg
 secondImageAlt: Elegant outdoor welcome sign and traditional styling greeting guests at a luxury wedding ceremony in Leicestershire.
+keyPointsHeading: What we offer
 keyPoints:
   - "Bespoke ceremony arches, moongates, and floral meadow walkways"
   - "Clean aisle runners with pillar candles and romantic floral arrangements"

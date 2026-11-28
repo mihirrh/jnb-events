@@ -8,6 +8,7 @@ image: /src/assets/media/hero/grand_brick_archway_mandap.jpg
 imageAlt: Grand luxury Asian wedding ceremony setup under a historic brick archway in the United Kingdom, featuring an ornate carved wooden mandap with red and white florals.
 secondImage: /src/assets/media/services/marquee_carved_wooden_mandap.jpg
 secondImageAlt: Intricately carved traditional Hindu wooden mandap set up inside a luxury white pleated marquee in Leicestershire with full ceremony decor.
+keyPointsHeading: What we offer
 keyPoints:
   - "All-inclusive packages: mandaps, venue décor, DJ, LED dance floor, cold sparklers & low fog"
   - "Tailored to your specific venue, timeline, guest count, and investment level"
