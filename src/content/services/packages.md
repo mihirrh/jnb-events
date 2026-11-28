@@ -1,7 +1,7 @@
 ---
 title: Packages
 h1: Asian Wedding Packages & Décor Bundles
-order: 10
+order: 11
 summary: Bespoke Asian wedding packages combining mandap hire, venue decor, wedding DJ, LED dance floors, and special effects in Leicester & the Midlands.
 lead: Why manage multiple suppliers when one trusted team can deliver your entire celebration? Our bespoke packages seamlessly combine ceremony mandaps, venue décor, professional DJ entertainment, LED dance floors, and special effects.
 image: /src/assets/media/hero/grand_brick_archway_mandap.jpg

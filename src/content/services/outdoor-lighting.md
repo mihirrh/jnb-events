@@ -1,7 +1,7 @@
 ---
 title: Outdoor Lighting
 h1: Outdoor Wedding Lighting & House Lights
-order: 9
+order: 10
 summary: Festive fairy-light curtains and outdoor wedding lighting for home fronts, gardens, marquees and venues in Leicester and the Midlands.
 lead: Before the wedding day, the house comes alive. We light the front of the bride's or groom's home, the gate, the driveway and the garden with warm string lights and fairy-light curtains, so the celebration is seen from the street.
 image: /src/assets/media/services/placeholder-outdoor-lights.jpg

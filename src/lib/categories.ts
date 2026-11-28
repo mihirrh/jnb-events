@@ -10,6 +10,8 @@ export const PROJECT_CATEGORIES = [
   'Civil Ceremony',
   'Reception & Centrepieces',
   'Décor',
+  'Haldi Ceremony',
+  'Mehndi Décor',
   'DJ & Entertainment',
   'Special Effects',
   'Dance Floor & Lighting',
@@ -34,6 +36,14 @@ export const PROJECT_CATEGORY_COPY: Record<ProjectCategory, { description: strin
   'Décor': {
     description: 'Browse wedding entrance and welcome décor by JNB Events, including floral framing, Ganesh displays and candlelit details in Leicestershire.',
     introduction: 'Explore welcome and entrance displays, from indoor floral framing and candlelight to outdoor arrangements. Open a project to see the photographs and styling details.',
+  },
+  'Haldi Ceremony': {
+    description: 'Haldi ceremony décor by JNB Events, with marigold backdrops, yellow draping, floral details and traditional decorative bowls in Leicester and the Midlands.',
+    introduction: 'Explore Haldi ceremony styling with marigold backdrops, warm yellow and orange draping, floral details and traditional decorative bowls.',
+  },
+  'Mehndi Décor': {
+    description: 'Mehndi décor ideas from JNB Events, including colourful celebration styling, jhoola swings and relaxed seating across Leicester and the Midlands.',
+    introduction: 'Browse colourful Mehndi styling ideas, from statement jhoolas and floral details to relaxed seating for family and guests.',
   },
   'DJ & Entertainment': {
     description: 'Explore DJ and entertainment work from JNB Events, with event sound, lighting and performance details for celebrations across the Midlands.',

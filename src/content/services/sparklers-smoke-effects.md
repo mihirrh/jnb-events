@@ -1,7 +1,7 @@
 ---
 title: Sparklers, Smoke & Special Effects
 h1: Wedding Special Effects & Cold Sparkler Hire
-order: 7
+order: 8
 summary: Indoor-safe cold spark machine hire, dry ice low fog 'dancing on clouds', and wedding special effects hire in Leicester and the Midlands.
 lead: Transform key wedding highlights into cinematic spectacles. We provide indoor-safe cold sparkler fountains, heavy dry ice low fog machines for your first dance, and atmospheric haze compliant with UK venue safety standards.
 image: /src/assets/media/services/placeholder-effects.jpg

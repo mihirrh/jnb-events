@@ -31,6 +31,9 @@ const plate = index === undefined ? undefined : String(index + 1).padStart(2, '0
         <span class="pb-1">{project.data.title}</span>
       </h3>
     </div>
-    <p class="shrink-0 text-xs uppercase tracking-[0.18em] text-muted">{count}<span class="sr-only"> {count === 1 ? 'photo' : 'photos'}</span><span aria-hidden="true"> {count === 1 ? 'photo' : 'photos'}</span></p>
+    <p class="shrink-0 text-xs uppercase tracking-[0.18em] text-muted">
+      {count}<span class="sr-only"> {count === 1 ? 'photo' : 'photos'}</span><span aria-hidden="true"> {count === 1 ? 'photo' : 'photos'}</span>
+      {project.data.video && <><span aria-hidden="true"> · </span><span>video</span></>}
+    </p>
   </div>
 </a>

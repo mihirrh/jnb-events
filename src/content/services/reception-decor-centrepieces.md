@@ -1,7 +1,7 @@
 ---
 title: Reception Décor & Centrepieces
 h1: Wedding Reception Décor & Table Centrepieces
-order: 5
+order: 6
 summary: Luxury wedding reception decoration, statement table centrepieces, and bespoke sweetheart stage backdrops in Leicester and across the Midlands.
 lead: The evening reception is where celebration takes centre stage. We style banquet and round tables with elevated floral stands, crystal candelabras, low botanical arrangements, and bespoke sweetheart tables designed to captivate your guests.
 image: /src/assets/media/services/placeholder-reception.jpg

@@ -230,6 +230,9 @@ const services = defineCollection({
       imageAlt: z.string().min(3),
       secondImage: image().optional(),
       secondImageAlt: z.string().optional(),
+      /** Optional short video stored in the public directory, e.g. /videos/haldi-setup.mp4. */
+      video: z.string().optional(),
+      videoCaption: z.string().optional(),
       keyPoints: z.array(z.string()).min(1),
       /** Optional heading above the key points. Defaults to "What is included". */
       keyPointsHeading: z.string().optional(),
@@ -262,6 +265,9 @@ const projects = defineCollection({
       /** First image is the cover. */
       /** Each photo needs descriptive alt text (accessibility + SEO). */
       images: z.array(z.object({ image: image(), alt: z.string().min(3) })).min(1),
+      /** Optional short video stored in the public directory, e.g. /videos/haldi-setup.mp4. */
+      video: z.string().optional(),
+      videoCaption: z.string().optional(),
       seoDescription: z.string().max(170).optional(),
     }),
 });

@@ -1,7 +1,7 @@
 ---
 title: Dance Floor & Lighting
 h1: LED Dance Floor Hire & Wedding Lighting
-order: 8
+order: 9
 summary: White LED starlit dance floor hire, wedding dance floors, wireless uplighting, and event lighting across Leicester and the Midlands.
 lead: A pristine gloss dance floor and intelligent room lighting redefine how your venue feels when the party begins. We supply white and black LED starlit dance floors, perimeter wireless uplighting, and moving-head stage beams.
 image: /src/assets/media/services/placeholder-dancefloor.jpg

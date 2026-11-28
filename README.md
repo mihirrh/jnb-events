@@ -134,12 +134,13 @@ Uploaded images go to `src/assets/media/` (subfolder per type: `hero`, `gallery`
    - **Event date** (newest first)
    - **Show on the homepage** - tick for the featured section
 3. Under **Photos**, add each photo: upload the file and write its **description (alt text)**, e.g. "Ivory and gold mandap with hanging lights". The **first photo is the cover**.
-4. Leave **Published** ticked (the default) and save. The project appears in `/gallery/`, its category page, and (if featured) the homepage. Replace its photos whenever real event photography is ready; update the alt text to describe each new image.
+4. Optionally add a **Video path** such as `/videos/haldi-ceremony-stage-detail.mp4` for an MP4 stored under `public/`, with a short video description.
+5. Leave **Published** ticked (the default) and save. The project appears in `/gallery/`, its category page, and (if featured) the homepage. Replace its photos whenever real event photography is ready; update the alt text to describe each new image.
 
 ### Add or edit a service
 
 1. Pages CMS -> **Services** -> **Add an entry** (or open an existing one).
-2. Set **Order on site** (1 appears first), title, short summary, intro paragraph, main photo + alt text, key points, and the search-engine title/description.
+2. Set **Order on site** (1 appears first), title, short summary, intro paragraph, main photo + alt text, key points, and the search-engine title/description. Optional second photos and MP4 video paths can be added too.
 3. Choose **Show gallery projects from this category** to display matching projects on that service page.
 4. Optionally write extra page text in **Page text**.
 5. Services appear automatically on the homepage, the Services page, the footer and in structured data.

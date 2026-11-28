@@ -119,6 +119,23 @@ if (data.faq && data.faq.length > 0) {
             </div>
           )
         }
+        {
+          data.video && (
+            <figure class="mt-16 text-center lg:-ml-24 lg:mt-24">
+              <video
+                class="mx-auto max-h-[70vh] w-auto max-w-full rounded-sm bg-ink"
+                controls
+                playsinline
+                preload="metadata"
+                aria-label={data.videoCaption ?? `Video of ${data.title}`}
+              >
+                <source src={data.video} type="video/mp4" />
+                Your browser does not support embedded video.
+              </video>
+              {data.videoCaption && <figcaption class="mt-3 text-sm text-muted">{data.videoCaption}</figcaption>}
+            </figure>
+          )
+        }
       </div>
     </div>
   </section>
