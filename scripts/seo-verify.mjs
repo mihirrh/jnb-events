@@ -96,7 +96,7 @@ const affectedGalleryRoutes = [
   '/gallery/modern-gold-aisle-mandap/',
   '/gallery/archway-mandap/',
   '/gallery/blush-civil-ceremony/',
-  '/gallery/blush-stage-and-backdrop/',
+  '/gallery/wedding-welcome-decor/',
   '/gallery/evening-dancefloor-and-lighting/',
   '/gallery/magenta-floral-carved-mandap/',
   '/gallery/modern-gold-geometric-mandap/',

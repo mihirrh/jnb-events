@@ -1,7 +1,7 @@
 ---
-title: Bespoke Foyer & Welcome Décor
+title: Wedding Welcome Décor
 category: Décor
-summary: Exquisite welcome displays and foyer entrance styling featuring intricately carved Ganesha statues, lush floral arches, and ambient candlelight.
+summary: Wedding welcome décor in Leicestershire, featuring Ganesha foyer displays, floral arches, candlelit details and outdoor entrance styling.
 location: Leicestershire
 date: 2026-06-15
 featured: true
@@ -13,9 +13,9 @@ images:
     alt: An outdoor venue entrance display on a stone-tiled patio featuring a carved beige Ganesha statue wearing a floral garland nestled inside dense arrangements of all-white roses and baby's breath, accented by white candle lanterns.
   - image: /src/assets/media/gallery/welcome-decor-outdoor-ganesha-gazebo-pink-roses.jpeg
     alt: An outdoor welcome display featuring a carved beige Ganesha statue seated on a paved patio underneath a wooden gazebo with a vibrant floral bed of hot pink, magenta, and blush roses overlooking a scenic pond and fountain.
-seoDescription: Luxury Asian wedding welcome displays, entrance archways, and carved Ganesha foyer decor in Leicester and the Midlands.
+seoDescription: Wedding welcome décor in Leicester and the Midlands, including Ganesha foyer displays, floral entrance arches, candlelit details and outdoor styling.
 ---
 
-First impressions set the tone for the entire wedding day. Our bespoke welcome and foyer décor installations welcome your guests with traditional reverence, opulent floral styling, and atmospheric candlelight.
+Create an inviting first impression with wedding welcome décor that reflects the look and traditions of your celebration. This gallery features a Ganesha foyer display framed by a blush, peach and burgundy rose arch with candle cylinders, alongside outdoor entrance styling with white roses and a gazebo.
 
-From indoor full-circle floral ring arches framed with floating cylinder candles to outdoor gazebo garden displays, each installation is custom-designed to harmonize with your ceremony theme and venue architecture across Leicestershire and the Midlands.
+From a traditional Ganesha welcome display to a floral entrance arch or candlelit foyer, we can tailor the colours and layout to your venue. JNB Events provides wedding welcome and foyer décor in Leicester, Leicestershire and across the Midlands.
