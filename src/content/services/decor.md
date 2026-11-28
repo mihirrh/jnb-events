@@ -8,11 +8,12 @@ image: /src/assets/media/gallery/welcome-decor-ganesha-statue-pink-burgundy-flor
 imageAlt: Indoor welcome display featuring a carved beige Ganesha statue seated on a circular white plinth framed by a blush pink, peach, and burgundy rose floral arch with floating candles and white pleated drapery.
 secondImage: /src/assets/media/gallery/entrance-decor-ganesha-statue-white-roses-lanterns.jpeg
 secondImageAlt: Outdoor venue entrance display featuring a carved beige Ganesha statue nestled in dense white roses and baby's breath accented by candle lanterns.
+keyPointsHeading: What we offer
 keyPoints:
-  - "Luxury wedding stage decorations, sweetheart backdrops, and photo opportunities"
-  - "Grand entrance arches, welcome mirrors, and foyer floral installations"
-  - "Complete venue draping, mood lighting, and bespoke colour palettes"
-  - "Comprehensive styling packages for Asian, Hindu, Sikh, Muslim, and civil celebrations"
+  - "Stage backdrops and sweetheart settings designed around your ceremony"
+  - "Entrance displays and floral details chosen to suit your venue"
+  - "Draping, lighting and colour palettes shaped to your style"
+  - "One signature feature or coordinated styling across your wedding events"
 relatedCategory: Décor
 whatsappMessage: "Hello JNB Events, I'd like to enquire about Asian wedding decor and venue styling."
 faq:
