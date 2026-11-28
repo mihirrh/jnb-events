@@ -4,15 +4,16 @@ h1: Mehndi Party Decoration in Leicester & the Midlands
 order: 4
 summary: Mehndi party décor with colourful draping, floral jhoolas, relaxed lounge seating and festive details across Leicester and the Midlands.
 lead: Create a welcoming setting for your Mehndi celebration with colourful styling, a statement photo backdrop and comfortable places for family and guests.
+keyPointsHeading: What we offer
 image: /src/assets/media/gallery/placeholder-mehndi-1.jpg
 imageAlt: Colourful Mehndi celebration styling with bright draping, low seating and festive floral details.
 secondImage: /src/assets/media/gallery/placeholder-mehndi-2.jpg
 secondImageAlt: Floral jhoola swing styled as a focal point for a colourful Mehndi celebration.
 keyPoints:
-  - "Colourful backdrops and coordinated fabric draping"
-  - "Floral jhoola styling and photo-ready focal points"
-  - "Low lounge seating, cushions and relaxed guest areas"
-  - "Mehndi styling for homes, marquees and wedding venues"
+  - "Colours and backdrop details chosen to suit your style"
+  - "Optional floral jhoola styling and photo-ready focal points"
+  - "Seating and decorative touches planned around your celebration"
+  - "A layout tailored to your space, traditions and guest plans"
 relatedCategory: Mehndi Décor
 whatsappMessage: "Hello JNB Events, I'd like to enquire about Mehndi party decoration."
 faq:
