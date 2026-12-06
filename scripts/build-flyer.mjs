@@ -968,7 +968,7 @@ body {
             <span class="dir-num">07.</span>
             <span class="dir-name">DJ &amp; Sound Production</span>
           </div>
-          <p class="dir-desc">Pioneer &amp; D&amp;B sound, live dhol players &amp; event hosting.</p>
+          <p class="dir-desc">Music for every moment, tailored to your taste, with sound and lighting shaped around your venue.</p>
         </div>
 
         <!-- 03 -->
