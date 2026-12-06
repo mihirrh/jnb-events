@@ -838,7 +838,7 @@ body {
       <!-- Left Column: Intro + 3 Signature Pillars -->
       <div class="pillars-col">
         <p class="intro-editorial-text">
-          Bespoke Asian wedding production and ceremonial staging, crafted with architectural elegance across Leicester, the Midlands, and UK-wide.
+          Wedding décor and entertainment, shaped around your event across Leicester, the Midlands and UK-wide.
         </p>
 
         <!-- 01 -->
@@ -847,7 +847,7 @@ body {
             <span class="pillar-num">01.</span>
             <span class="pillar-title">Mandaps &amp; Ceremonial Stages</span>
           </div>
-          <p class="pillar-desc">Royal carved timber, modern gold geometric frames &amp; grand fresh floral canopies.</p>
+          <p class="pillar-desc">Ceremony-centred mandaps, statement florals &amp; considered stage styling.</p>
         </div>
 
         <!-- 02 -->
@@ -856,7 +856,7 @@ body {
             <span class="pillar-num">02.</span>
             <span class="pillar-title">Haldi, Mehndi &amp; Civil Styling</span>
           </div>
-          <p class="pillar-desc">Vibrant floral swings, ceremonial aisle walkways, entrance arches &amp; luxury draping.</p>
+          <p class="pillar-desc">Distinctive backdrops, ceremony florals &amp; styling shaped around your celebration.</p>
         </div>
 
         <!-- 03 -->
@@ -865,7 +865,7 @@ body {
             <span class="pillar-num">03.</span>
             <span class="pillar-title">DJ, Dancefloors &amp; Effects</span>
           </div>
-          <p class="pillar-desc">Glossy starlit dancefloors, indoor cold sparks, dry-ice fog &amp; concert production.</p>
+          <p class="pillar-desc">DJ options, LED dance floors &amp; special effects, planned around your event.</p>
         </div>
       </div>
 
@@ -924,7 +924,7 @@ body {
       <div class="back-header-brand-logo-wrap">
         <img src="${logoImg}" alt="JNB Events Logo" class="back-brand-logo" />
       </div>
-      <h2 class="back-headline">One team, the whole celebration.</h2>
+      <h2 class="back-headline">Your celebration, thoughtfully brought together.</h2>
       <p class="back-subhead">Mandaps, décor, DJ and dance floors for your wedding day</p>
     </header>
 
@@ -941,7 +941,7 @@ body {
             <span class="dir-num">01.</span>
             <span class="dir-name">Mandaps &amp; Sacred Stages</span>
           </div>
-          <p class="dir-desc">Royal carved timber, modern gold geometric &amp; floral canopies.</p>
+          <p class="dir-desc">Distinctive mandap designs, statement florals &amp; ceremony stage styling.</p>
         </div>
 
         <!-- 06 -->
@@ -950,7 +950,7 @@ body {
             <span class="dir-num">06.</span>
             <span class="dir-name">Outdoor &amp; Home Lighting</span>
           </div>
-          <p class="dir-desc">Architectural house floods, festoon canopies &amp; marquee trees.</p>
+          <p class="dir-desc">Fairy-light curtains, garden &amp; entrance lighting planned for your property.</p>
         </div>
 
         <!-- 02 -->
@@ -959,7 +959,7 @@ body {
             <span class="dir-num">02.</span>
             <span class="dir-name">Full Venue Décor &amp; Draping</span>
           </div>
-          <p class="dir-desc">Pleated ceiling drapes, chiavari seating &amp; foyer styling.</p>
+          <p class="dir-desc">Stage backdrops, entrance displays, draping &amp; colour-led venue styling.</p>
         </div>
 
         <!-- 07 -->
@@ -977,7 +977,7 @@ body {
             <span class="dir-num">03.</span>
             <span class="dir-name">Haldi &amp; Mehndi Styling</span>
           </div>
-          <p class="dir-desc">Vibrant backdrops, floral swings &amp; festive floor seating.</p>
+          <p class="dir-desc">Colourful backdrops, optional floral details &amp; styling for your celebration.</p>
         </div>
 
         <!-- 08 -->
@@ -986,7 +986,7 @@ body {
             <span class="dir-num">08.</span>
             <span class="dir-name">Sparklers &amp; Low Fog Effects</span>
           </div>
-          <p class="dir-desc">Indoor cold spark fountains, dry-ice clouds &amp; confetti.</p>
+          <p class="dir-desc">Cold sparks &amp; dry ice low fog, subject to venue approval.</p>
         </div>
 
         <!-- 04 -->
@@ -995,7 +995,7 @@ body {
             <span class="dir-num">04.</span>
             <span class="dir-name">Civil Ceremony Décor</span>
           </div>
-          <p class="dir-desc">Minimalist floral arches, aisle runners &amp; registrar styling.</p>
+          <p class="dir-desc">Ceremony arches, aisle styling &amp; registrar table details.</p>
         </div>
 
         <!-- 09 -->
@@ -1004,7 +1004,7 @@ body {
             <span class="dir-num">09.</span>
             <span class="dir-name">Dance Floors &amp; Mood Lighting</span>
           </div>
-          <p class="dir-desc">Glossy seamless white LED starlit floors &amp; beam lighting.</p>
+          <p class="dir-desc">LED starlit dance floors &amp; lighting options planned for your venue.</p>
         </div>
 
         <!-- 05 -->
@@ -1013,7 +1013,7 @@ body {
             <span class="dir-num">05.</span>
             <span class="dir-name">Reception &amp; Centrepieces</span>
           </div>
-          <p class="dir-desc">Crystal candelabras, floral stands &amp; banquet tablescapes.</p>
+          <p class="dir-desc">Statement centrepieces, sweetheart styling &amp; coordinated table details.</p>
         </div>
 
         <!-- 10 -->
@@ -1022,14 +1022,14 @@ body {
             <span class="dir-num">10.</span>
             <span class="dir-name">Bespoke Wedding Packages</span>
           </div>
-          <p class="dir-desc">End-to-end seamless all-inclusive celebration management.</p>
+          <p class="dir-desc">Selected décor and entertainment services brought together around your needs.</p>
         </div>
       </div>
     </section>
 
     <!-- Signature Mandap Inclusions Box -->
     <section class="mandap-inclusions-box">
-      <div class="inclusions-title">What is Included with Our Signature Mandaps</div>
+      <div class="inclusions-title">Elements in Our Signature Mandap Packages</div>
       <div class="inclusions-grid">
         <div class="inclusion-item">
           <span class="inclusion-diamond">✦</span>
@@ -1075,7 +1075,7 @@ body {
       <div class="back-cta-box">
         <div class="back-cta-text">
           <div class="back-cta-tagline">"Your date, your venue — our attention to detail."</div>
-          <div class="back-cta-sub">Free consultation &amp; bespoke quote</div>
+          <div class="back-cta-sub">Bespoke quote for your celebration</div>
           <div class="back-cta-phone">Contact: ${phone}</div>
           <div class="back-cta-phone">${email}</div>
         </div>
