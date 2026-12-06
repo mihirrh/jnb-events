@@ -288,6 +288,10 @@ src/
 - Confirm the venue and capability statements on the location pages are accurate
 - Set `QUOTE_PASSWORD` before the `/quote/` tool is usable
 
+## Agent memory for coding assistants
+
+This project includes shared Agentmemory skills. To install and connect the local memory server, see [docs/agentmemory.md](docs/agentmemory.md). This is a developer tool and is not part of the deployed website.
+
 ---
 
 ## Design notes (phase 3)
