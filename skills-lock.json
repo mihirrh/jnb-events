@@ -1,0 +1,124 @@
+{
+  "skills": {
+    "agentmemory-agents": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "74257eb0df77ff5f60d67a33bc5b962e461ba42bc5436f0b6b81fce06b4a3cde",
+      "skillPath": "plugin/skills/agentmemory-agents/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "agentmemory-architecture": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "adea35fada4dc1490add46a167ffb2e3e885acba7e48e31343389c3acdad1b2e",
+      "skillPath": "plugin/skills/agentmemory-architecture/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "agentmemory-config": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "dc125995e79afe0f41f17fe95249423fdc2293de4720fd153df628555512eed5",
+      "skillPath": "plugin/skills/agentmemory-config/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "agentmemory-hooks": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "1d9ff78be741215707f367eb994e550761ce251186465f89e3b39fdff58ad4b9",
+      "skillPath": "plugin/skills/agentmemory-hooks/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "agentmemory-mcp-tools": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "cf9e931be5b9ebdb3ec2764bb015aa3f221a8795612a57dee2552f2598200ef3",
+      "skillPath": "plugin/skills/agentmemory-mcp-tools/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "agentmemory-rest-api": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "bd1116ae00808d62255b08dc0e9271f0f1b59b1437a798915768be60e22ef050",
+      "skillPath": "plugin/skills/agentmemory-rest-api/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "commit-context": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "97b66143fdad44ce797721d8cbb06fd428997f334396d7dca45dd4a62d974b74",
+      "skillPath": "plugin/skills/commit-context/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "commit-history": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "23b60163c413a8fca9ec5904ec4eff4b9327a49b9cffca386787073c002dd52f",
+      "skillPath": "plugin/skills/commit-history/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "forget": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "71ca46385320864a3255cd90b675f860ce056e4b1a4154d6e24b459adf20dae7",
+      "skillPath": "plugin/skills/forget/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "handoff": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "3e86a09430f5973837ac35d3e7a3d3594be9d6cbcce7868349fa987fa6ba2ffb",
+      "skillPath": "plugin/skills/handoff/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "lesson": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "badee7e6bc8fb4b09f5a6e05e197c436502f765952f3e5c810662b66796e5689",
+      "skillPath": "plugin/skills/lesson/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "memory-discipline": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "1722ba92063f5c25fb9de8fa4e178ce2f8bd2d281f4122fbd96bf7daa7100e17",
+      "skillPath": "plugin/skills/memory-discipline/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "recall": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "58480113d2cc50f411bf5c58f33a4a213830431a431ba76d0bd731e10fb3cad9",
+      "skillPath": "plugin/skills/recall/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "recap": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "c57b7af18dec021545be1193086e2850eef9dce2c5ba1bdb12d8280e0ea531fb",
+      "skillPath": "plugin/skills/recap/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "remember": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "6cc8f7f0e6c9fc5079f21eaa98e2f91c2b886fd9a060e3566fcb67d9eee031fe",
+      "skillPath": "plugin/skills/remember/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "session-history": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "ad7e3f69da6a9a84208cb28fd37369748cc052ec1dd76ee946bb6aef3dce25fe",
+      "skillPath": "plugin/skills/session-history/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    },
+    "write-agentmemory-skill": {
+      "commit": "6061ec2448083178adbca529d0440bbd7fdf2853",
+      "computedHash": "c1f7bf985a1cd895fc7c90729013e542fbd6f451284cf8de37547340e8eade28",
+      "skillPath": "plugin/skills/write-agentmemory-skill/SKILL.md",
+      "source": "rohitg00/agentmemory",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
