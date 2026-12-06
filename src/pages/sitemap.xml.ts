@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { SITE } from '../../site.config.mjs';
 import { getServices, getProjects, getAreas, categoriesInUse, slugify } from '../lib/content';
 
 /**
@@ -7,12 +8,16 @@ import { getServices, getProjects, getAreas, categoriesInUse, slugify } from '..
  * build date, and search engines ignore a lastmod that does not track real content changes.
  */
 export const GET: APIRoute = async ({ site }) => {
-  const baseUrl = (site?.toString() || 'https://jnbevents.co.uk/').replace(/\/+$/, '') + '/';
+  const baseUrl = (site?.toString() || SITE).replace(/\/+$/, '') + '/';
 
   const services = await getServices();
   const projects = await getProjects();
   const areas = await getAreas();
-  const categories = categoriesInUse(projects);
+  // Archive pages with fewer than two published projects are useful to visitors following a
+  // category filter but too thin to be submitted as independent search landing pages.
+  const categories = categoriesInUse(projects).filter(
+    (category) => projects.filter((project) => project.data.category === category).length >= 2,
+  );
 
   const urls: string[] = [
     baseUrl,

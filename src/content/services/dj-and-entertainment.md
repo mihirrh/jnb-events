@@ -1,13 +1,14 @@
 ---
 title: DJ & Entertainment
 h1: Asian Wedding DJ Hire & Entertainment
-order: 6
+order: 7
 summary: Professional Asian wedding DJ hire, Indian wedding DJ packages, Bollywood & Bhangra music, and premium sound systems in Leicester and the Midlands.
 lead: Exceptional music creates an electric party atmosphere. Our wedding DJ and host services deliver seamless music programming across your ceremony, drinks reception, grand entrance, and high-energy evening party.
 image: /src/assets/media/services/placeholder-dj.jpg
 imageAlt: Professional Asian wedding DJ setup in Leicester with concert-grade sound, wireless DMX lighting, and a packed dance floor.
 secondImage: /src/assets/media/gallery/placeholder-night-2.jpg
 secondImageAlt: Luxury wedding entertainment in the Midlands featuring high-end audio production, moving head beams, and custom DJ booth styling.
+keyPointsHeading: What we offer
 keyPoints:
   - "Experienced Asian, Hindu, Punjabi, Bollywood & cross-cultural wedding DJs"
   - "Concert-grade sound systems tailored to your venue size and acoustic profile"

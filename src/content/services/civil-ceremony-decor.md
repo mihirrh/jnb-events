@@ -1,13 +1,14 @@
 ---
 title: Civil Ceremony Décor
 h1: Civil Ceremony Décor & Venue Styling
-order: 4
+order: 5
 summary: Romantic civil ceremony decoration, wedding arches, aisle runners, and registrar table styling in Leicester and the Midlands.
 lead: A civil ceremony deserves an atmosphere of intimacy and understated grandeur. We style ceremony rooms with bespoke floral arches, romantic aisle runners, registrar table florals, and Chiavari chair styling tailored to your licensed venue.
 image: /src/assets/media/services/floral_planter_aisle_mandap.jpg
 imageAlt: Beautiful white aisle runner lined with lush peach and orange floral arrangements in carved wooden planters for a luxury wedding ceremony in Leicester.
 secondImage: /src/assets/media/services/outdoor_ganesh_welcome_sign.jpg
 secondImageAlt: Elegant outdoor welcome sign and traditional styling greeting guests at a luxury wedding ceremony in Leicestershire.
+keyPointsHeading: What we offer
 keyPoints:
   - "Bespoke ceremony arches, moongates, and floral meadow walkways"
   - "Clean aisle runners with pillar candles and romantic floral arrangements"

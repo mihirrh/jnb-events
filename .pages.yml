@@ -394,6 +394,7 @@ content:
         order: asc
     fields:
       - { name: title, label: Service name, type: string, required: true }
+      - { name: h1, label: H1 heading (optional, defaults to the service name), type: string }
       - { name: order, label: Order on site (1 = first), type: number, required: true }
       - { name: summary, label: Short summary (cards and search results), type: text, required: true, options: { maxlength: 220 } }
       - { name: lead, label: Intro paragraph (top of the service page), type: text, required: true }
@@ -401,6 +402,8 @@ content:
       - { name: imageAlt, label: Main photo description (alt text), type: string, required: true }
       - { name: secondImage, label: Second photo (optional), type: image, options: { path: src/assets/media/services } }
       - { name: secondImageAlt, label: Second photo description (alt text), type: string }
+      - { name: video, label: Video path (optional, stored under public), type: string, description: "For example /videos/haldi-ceremony-stage-detail.mp4" }
+      - { name: videoCaption, label: Video description (optional), type: string }
       - name: keyPoints
         label: Key points
         type: string
@@ -417,12 +420,25 @@ content:
             - Civil Ceremony
             - Reception & Centrepieces
             - Décor
+            - Haldi Ceremony
+            - Mehndi Décor
             - DJ & Entertainment
             - Special Effects
             - Dance Floor & Lighting
       - { name: whatsappMessage, label: Pre-filled WhatsApp message, type: text }
       - { name: seo, component: seo }
       - { name: body, label: Page text, type: rich-text, options: { media: false } }
+      - name: faq
+        label: Frequently asked questions (also added to Google's FAQ data)
+        type: object
+        list:
+          min: 1
+          collapsible:
+            collapsed: true
+            summary: "{question}"
+        fields:
+          - { name: question, label: Question, type: string, required: true }
+          - { name: answer, label: Answer (plain text, keep it factual), type: text, required: true }
 
   # -------------------------------------------------------------- Portfolio
   - name: projects
@@ -450,6 +466,8 @@ content:
             - Civil Ceremony
             - Reception & Centrepieces
             - Décor
+            - Haldi Ceremony
+            - Mehndi Décor
             - DJ & Entertainment
             - Special Effects
             - Dance Floor & Lighting
@@ -457,6 +475,7 @@ content:
       - { name: location, label: Area (optional, e.g. Leicestershire), type: string }
       - { name: date, label: Event date (used for ordering, newest first), type: date, required: true, options: { format: yyyy-MM-dd } }
       - { name: featured, label: Show on the homepage, type: boolean, default: false }
+      - { name: published, label: Published, type: boolean, default: true, description: "Keep checked to show this project in the public gallery. You can replace its photos whenever real event photography is ready." }
       - name: images
         label: Photos (the first is the cover)
         type: object
@@ -469,6 +488,9 @@ content:
         fields:
           - { name: image, label: Photo, type: image, required: true, options: { path: src/assets/media/gallery } }
           - { name: alt, label: Photo description (alt text), type: string, required: true, description: "Describe what is in the photo, e.g. 'Ivory and gold mandap with hanging lights'." }
+          - { name: aspectRatio, label: Aspect ratio override (optional), type: number, description: "Width divided by height. Leave blank for the standard gallery layout; use 0.933 to show a near-square photo without cropping." }
+      - { name: video, label: Video path (optional, stored under public), type: string, description: "For example /videos/haldi-ceremony-stage-detail.mp4" }
+      - { name: videoCaption, label: Video description (optional), type: string }
       - { name: seoDescription, label: Search description (optional), type: text, options: { maxlength: 170 } }
       - { name: body, label: Longer description (optional), type: rich-text, options: { media: false } }
 
@@ -493,3 +515,90 @@ content:
       - { name: source, label: Where it was left (e.g. Google review), type: string }
       - { name: order, label: Order (1 = first), type: number, default: 100 }
       - { name: published, label: Published (show on the website), type: boolean, default: false }
+
+  # ---------------------------------------------------------- Location pages
+  # These are files, not a collection, so the existing nested paths and URLs stay exactly as they are.
+  # The YAML anchor shares the same field list across all six pages.
+  - name: areas
+    label: Location pages
+    type: group
+    items:
+      - name: leicester
+        label: Leicester - Mandap Hire
+        type: file
+        path: src/content/areas/leicester/mandap-hire.md
+        format: yaml-frontmatter
+        fields: &areaFields
+          - { name: city, label: City, type: string, required: true }
+          - { name: region, label: Region, type: string, required: true }
+          - { name: serviceType, label: Service type, type: string, required: true }
+          - { name: h1, label: H1 heading, type: string, required: true }
+          - { name: eyebrow, label: Small line above the heading, type: string, required: true }
+          - { name: summary, label: Short summary (cards and search results), type: text, required: true, options: { maxlength: 220 } }
+          - { name: lead, label: Opening paragraph, type: text, required: true }
+          - { name: distanceNote, label: Travel / distance note, type: text, required: true }
+          - { name: image, label: Main photo, type: image, required: true, options: { path: src/assets/media/gallery } }
+          - { name: imageAlt, label: Main photo description (alt text), type: string, required: true }
+          - { name: secondImage, label: Second photo (optional), type: image, options: { path: src/assets/media/gallery } }
+          - { name: secondImageAlt, label: Second photo description (alt text), type: string }
+          - name: venues
+            label: Prominent venues
+            type: object
+            list:
+              min: 1
+              collapsible:
+                collapsed: true
+                summary: "{name}"
+            fields:
+              - { name: name, label: Venue name, type: string, required: true }
+              - { name: description, label: Venue description, type: text, required: true }
+          - name: keyFeatures
+            label: Key features
+            type: string
+            list:
+              min: 1
+            required: true
+          - name: faq
+            label: Frequently asked questions (also added to Google's FAQ data)
+            type: object
+            list:
+              min: 1
+              collapsible:
+                collapsed: true
+                summary: "{question}"
+            fields:
+              - { name: question, label: Question, type: string, required: true }
+              - { name: answer, label: Answer (plain text, keep it factual), type: text, required: true }
+          - { name: whatsappMessage, label: Pre-filled WhatsApp message, type: text, required: true }
+          - { name: seo, component: seo }
+          - { name: body, label: Page text, type: rich-text, options: { media: false } }
+      - name: birmingham
+        label: Birmingham - Mandap Hire
+        type: file
+        path: src/content/areas/birmingham/mandap-hire.md
+        format: yaml-frontmatter
+        fields: *areaFields
+      - name: coventry
+        label: Coventry - Wedding Decor
+        type: file
+        path: src/content/areas/coventry/wedding-decor.md
+        format: yaml-frontmatter
+        fields: *areaFields
+      - name: london
+        label: London - Mandap Hire
+        type: file
+        path: src/content/areas/london/mandap-hire.md
+        format: yaml-frontmatter
+        fields: *areaFields
+      - name: milton-keynes
+        label: Milton Keynes - Mandap Hire
+        type: file
+        path: src/content/areas/milton-keynes/mandap-hire.md
+        format: yaml-frontmatter
+        fields: *areaFields
+      - name: nottingham
+        label: Nottingham - Wedding Decor
+        type: file
+        path: src/content/areas/nottingham/wedding-decor.md
+        format: yaml-frontmatter
+        fields: *areaFields
