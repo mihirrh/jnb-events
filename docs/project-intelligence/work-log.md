@@ -1,0 +1,71 @@
+# Work log
+
+A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
+
+## 2026-12-09 — Git-backed Project Intelligence migration
+
+- Removed the repository-scoped Agent Memory skills, lockfile entries, setup guide and README section.
+- Added `docs/project-intelligence/` as the project knowledge base.
+- Added a migration manifest and kept a private, out-of-repository backup of the original records.
+- Rewrote `AGENTS.md` to point at the knowledge index and state the mandatory rules.
+- Added `scripts/validate-intelligence.mjs` and wired it into `npm run verify`.
+- Verification: knowledge-base validation passed; `astro check` reported 0 errors, 0 warnings and 0 hints; the build produced 47 pages; `audit-dist` and `seo-verify` passed (38 sitemap URLs, 8 intentional noindex routes). The validator also passed from a clean copy of the working tree without `node_modules`, `.git`, `dist` or local memory files.
+
+## 2026-12-06 — Agent Memory skills added (later removed)
+
+- Added shared Agent Memory skills and a setup guide. This integration was removed on 2026-12-09; see [migration-manifest.md](migration-manifest.md).
+
+## 2026-11-28 — Gallery composition and SEO
+
+- Preserved full photo composition on gallery images.
+- Improved the wedding welcome decor page SEO.
+
+## 2026-11-26 — Indexing and gallery publishing
+
+- Improved SEO indexing and gallery publishing behaviour, including noindex handling for unpublished and thin pages.
+
+## 2026-11-24 — Documentation, domain and CI
+
+- Improved documentation, centralised the domain in `site.config.mjs`, completed CMS coverage and added the CI verification workflow.
+
+## 2026-11-23 — Local SEO, indexing and AI search
+
+- Added local SEO area landing pages and the `areas` collection.
+- Enhanced multi-engine indexing, IndexNow and structured data.
+- Added FAQ schemas, keyword targeting and AI-search visibility work.
+
+## 2026-11-16 to 2026-11-19 — Technical SEO and real photography
+
+- Fixed technical SEO audit findings and corrected `/sitemap.xml` being shadowed by a redirect.
+- Added real ceremony mandap and welcome decor photos.
+
+## 2026-11-09 to 2026-11-12 — Services, sitemap and enquiries
+
+- Added the Haldi & Mehndi decor service and gallery project.
+- Generated a production sitemap and updated robots.
+- Linked the mandap explorer to gallery/service content.
+- Added enquiry email delivery through Cloudflare Email Sending.
+
+## 2026-11-07 — SEO, Cloudflare and quote PDF
+
+- Optimised service pages, local metadata and photo SEO.
+- Added `wrangler.jsonc` and the Pages compatibility date.
+- Updated quotation notice, booking terms and PDF filename/date behaviour.
+
+## 2026-11-01 — Quote builder, security and brand
+
+- Added the `/quote/` builder with live discount/VAT totals and a client-side four-page PDF.
+- Added the Cloudflare password gate with `QUOTE_PASSWORD`, a signed HttpOnly session cookie and fail-closed behaviour.
+- Applied the supplied logo across the site, favicon, structured data and PDF.
+- Redrew the brand motif from the logo's ogee arch and lotus.
+
+## 2026-10-30 — Initial scaffold
+
+- Scaffolded Astro 7 with Tailwind 4, static output and the sitemap.
+- Added the placeholder image generator and initial media.
+
+## Related
+
+- [known-issues.md](known-issues.md)
+- [roadmap.md](roadmap.md)
+- [maintenance.md](maintenance.md)

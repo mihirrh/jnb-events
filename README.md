@@ -9,7 +9,7 @@ Static website for **JNB Events** (décor, DJ and mandaps - Leicester, covering 
 
 > **Photography in progress:** some project entries still use generated placeholder images. They are published as normal gallery pages; replace their photos through Pages CMS whenever real event photography is ready. No testimonials are published, no reviews/awards/years-in-business are claimed anywhere. Do not add invented credentials, insurance or risk-assessment claims.
 
-> **Documentation:** this README is the operating guide. `MASTER_PROMPT.md`, `PRD.md`, `WEBSITE_OVERVIEW.md` and the other setup notes are design/handover records; where they differ from this README or the code, **the code and this README win**.
+> **Documentation:** this README is the operating guide. `MASTER_PROMPT.md`, `PRD.md`, `WEBSITE_OVERVIEW.md` and the other setup notes are design/handover records; where they differ from this README or the code, **the code and this README win**. Coding agents should start from the Git-backed knowledge base in [`docs/project-intelligence/`](docs/project-intelligence/README.md).
 
 ---
 
@@ -28,9 +28,10 @@ npm run dev        # http://localhost:4321
 | `npm run build` | Builds the static site into `dist/` |
 | `npm run preview` | Serves `dist/` locally |
 | `npm run check` | Type-checks Astro, TypeScript and content |
+| `npm run validate:intelligence` | Checks the Git-backed project knowledge base (also runs inside `verify`) |
 | `npm run audit` | After a build: checks links, H1s, titles/descriptions, canonical/OG tags, JSON-LD, alt text, sitemap |
 | `npm run seo:verify` | Builds the site, runs the SEO audit, then serves the build locally to check route statuses, content types, sitemap, robots, canonicals and internal links |
-| `npm run verify` | `check` + `seo:verify` in one go (safe for CI; uses only a local HTTP server) |
+| `npm run verify` | Knowledge-base validation + `check` + `seo:verify` in one go (safe for CI; uses only a local HTTP server) |
 | `npm run check:layout` | After a build: opens every page in headless Chromium at 390 / 768 / 1024 / 1440 px and reports failed or hidden images, horizontal overflow, small tap targets, console errors and page height. Add `--shots` to save screenshots to `.scratch/shots/`, `--page=/about/` or `--vp=mobile` to narrow it. One-time setup: `npx playwright install chromium`. |
 | `npm run check:fallbacks` | After a build: renders every page with JavaScript off and with reduced motion, and fails if any image or text is hidden. Same Playwright setup as `check:layout`. |
 | `npm run check:quote` | After a build: drives the quote builder in headless Chromium (totals, discount and VAT switches, add/remove, a real PDF download checked for 4 pages) on a phone and a desktop viewport. |
@@ -237,10 +238,12 @@ and commit the results.
 .pages.yml                  Pages CMS configuration
 site.config.mjs             Single source of truth for the live domain
 astro.config.mjs            Astro build settings, sitemap, image service
+docs/project-intelligence/  Git-backed project knowledge for coding agents
 functions/                  Cloudflare Functions: enquiry email, `/quote/` password gate
 public/                     favicon, _headers (Cloudflare), IndexNow key file
 scripts/
   generate-placeholders.mjs Creates the placeholder images
+  validate-intelligence.mjs Checks the Git-backed project knowledge base
   audit-dist.mjs            Post-build SEO/link/accessibility audit
   seo-verify.mjs            HTTP-level checks against the built static site
 src/
@@ -260,7 +263,7 @@ src/
 ### Design system in brief
 
 - **Colour:** cream `#FAF7F2` base, near-black `#1F1B16` text. Antique gold `#B8954A` is used for fine rules, selected buttons and details. Small gold *text* on light backgrounds uses a deeper gold (`#7F6428`) so it passes contrast; on dark sections it switches to a lighter gold.
-- **Type:** Cormorant (display serif) + Inter (body), both self-hosted via Fontsource - no third-party font requests.
+- **Type:** Bodoni Moda (display serif) + Instrument Sans (body), both self-hosted via Fontsource - no third-party font requests.
 - **Layout:** asymmetric grids, arch-cropped image echoing the logo, overlapping photos, fine gold borders; light/dark sections alternate on purpose.
 - **Motion:** gentle fades and image reveals only; disabled automatically for visitors who prefer reduced motion.
 - **Breakpoints:** fluid type and spacing, with layout changes at 640 / 768 / 1024 / 1280px. The desktop navigation appears from 1024px; tablets in portrait get the full-screen menu.
@@ -288,9 +291,9 @@ src/
 - Confirm the venue and capability statements on the location pages are accurate
 - Set `QUOTE_PASSWORD` before the `/quote/` tool is usable
 
-## Agent memory for coding assistants
+## Project Intelligence for coding assistants
 
-This project includes shared Agentmemory skills. To install and connect the local memory server, see [docs/agentmemory.md](docs/agentmemory.md). This is a developer tool and is not part of the deployed website.
+This repository carries its own Git-backed project knowledge in [docs/project-intelligence/](docs/project-intelligence/README.md). Coding agents should start there and load only the documents relevant to the task. It is developer documentation and is not part of the deployed website.
 
 ---
 
