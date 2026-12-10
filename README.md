@@ -9,7 +9,7 @@ Static website for **JNB Events** (décor, DJ and mandaps - Leicester, covering 
 
 > **Photography in progress:** some project entries still use generated placeholder images. They are published as normal gallery pages; replace their photos through Pages CMS whenever real event photography is ready. No testimonials are published, no reviews/awards/years-in-business are claimed anywhere. Do not add invented credentials, insurance or risk-assessment claims.
 
-> **Documentation:** this README is the operating guide. `MASTER_PROMPT.md`, `PRD.md`, `WEBSITE_OVERVIEW.md` and the other setup notes are design/handover records; where they differ from this README or the code, **the code and this README win**. Coding agents should start from the Git-backed knowledge base in [`docs/project-intelligence/`](docs/project-intelligence/README.md).
+> **Documentation:** this README is the operating guide. `MASTER_PROMPT.md`, `PRD.md`, `WEBSITE_OVERVIEW.md` and the other setup notes are design/handover records; where they differ from this README or the code, **the code and this README win**. Coding agents should start from [`AGENTS.md`](AGENTS.md), then the Git-backed knowledge base in [`docs/project-intelligence/`](docs/project-intelligence/README.md) and the project skills in [`.agents/skills/`](.agents/skills/README.md).
 
 ---
 
@@ -294,11 +294,23 @@ src/
 - Confirm the venue and capability statements on the location pages are accurate
 - Set `QUOTE_PASSWORD` before the `/quote/` tool is usable
 
-## Project Intelligence for coding assistants
+## Agent knowledge and skills
 
-This repository carries its own Git-backed project knowledge in [docs/project-intelligence/](docs/project-intelligence/README.md). Coding agents should start there and load only the documents relevant to the task. It is developer documentation and is not part of the deployed website.
+### Project Intelligence
 
-Reusable specialist workflows live in [.agents/skills/](.agents/skills/README.md) and follow the open Agent Skills standard. `AGENTS.md` lists them and explains when to activate each one. Both directories travel with the repository, so a fresh clone has the same knowledge and workflows without a memory service or extra installation.
+This repository carries its own Git-backed project knowledge in [docs/project-intelligence/](docs/project-intelligence/README.md). It records the business rules, architecture, security, SEO, design system, decisions and outstanding work. Coding agents should start from [AGENTS.md](AGENTS.md), then load only the documents relevant to the task. It is developer documentation and is not part of the deployed website.
+
+### Agent Skills
+
+Reusable specialist workflows live in [.agents/skills/](.agents/skills/README.md) and follow the open [Agent Skills standard](https://agentskills.io/specification). Each skill is a directory containing a `SKILL.md`; only its `name` and `description` are discovered up front, and the instructions load when a task matches. The library README lists the current skills and what each is for.
+
+Skills encode procedure and point back to Project Intelligence for requirements and decisions, so the knowledge base remains the single source of truth. Add or change a skill at `.agents/skills/<kebab-name>/SKILL.md`, keep its relative links valid, update the inventory in `AGENTS.md` and the library README, then run:
+
+```bash
+npm run validate:skills
+```
+
+`npm run verify` runs the skills validator alongside the knowledge-base validator before the Astro checks. Both directories travel with the repository, so a fresh clone has the same knowledge and workflows without a memory service or extra installation.
 
 ---
 
