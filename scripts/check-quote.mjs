@@ -154,6 +154,23 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
     expect(await row.locator('[data-price]').isDisabled(), tag(`inclusion ${i + 1} price disabled`));
   }
 
+  // Grouping is carried as explicit row metadata (never matched from descriptions), so the PDF can lay
+  // the package out as one block.
+  const meta = await page.locator('[data-row]').evaluateAll((els) =>
+    els.map((e) => ({
+      group: e.dataset.groupId ?? '',
+      role: e.dataset.role ?? '',
+      pkg: e.dataset.packageId ?? '',
+      free: e.querySelector('[data-free]').checked,
+    })),
+  );
+  expect(meta.slice(0, 6).every((r) => !r.group && !r.role), tag('default rows carry no package metadata'));
+  expect((await main.getAttribute('data-role')) === 'main', tag('main row marked as the package head'));
+  expect((await main.getAttribute('data-package-id')) === 'six-pillar-mandap', tag('main row names its preset'));
+  expect(!meta[6].free, tag('main package row is chargeable'));
+  expect(new Set(meta.slice(6, 15).map((r) => r.group)).size === 1 && meta[6].group !== '', tag('main and inclusions share one group id'));
+  expect(meta.slice(7, 15).every((r) => r.role === 'inclusion' && r.free), tag('inclusions marked as free group members'));
+
   // The owner decides the package price.
   await main.locator('[data-price]').fill('1500');
   expect((await t('q-subtotal')) === '£4,125.00', tag('package price updates subtotal'));
@@ -186,6 +203,8 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   const secondMain = page.locator('[data-row]').nth(14);
   expect((await secondMain.locator('[data-desc]').inputValue()) === '4 Pillar Mandap', tag('second package description'));
   expect((await secondMain.locator('[data-price]').inputValue()) === '', tag('second package price starts blank'));
+  expect((await secondMain.getAttribute('data-role')) === 'main', tag('second package is its own group'));
+  expect((await secondMain.getAttribute('data-group-id')) !== (await main.getAttribute('data-group-id')), tag('second package has a different group id'));
   await secondMain.locator('[data-price]').fill('800');
   expect((await t('q-subtotal')) === '£4,950.50', tag('second package price updates subtotal'));
 
@@ -194,6 +213,8 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect((await page.locator('[data-row]').count()) === 16, tag('manual row still added'));
   await page.fill('#q-desc-16', 'Travel costs');
   await page.fill('#q-price-16', '50');
+  expect((await page.locator('[data-row]').nth(15).getAttribute('data-role')) === null, tag('manual row stays outside any package'));
+  expect((await page.locator('[data-row]').nth(15).getAttribute('data-group-id')) === null, tag('manual row has no group id'));
   expect((await t('q-subtotal')) === '£5,000.50', tag('manual row counted with packages'));
   expect((await t('q-total')) === '£4,500.45', tag('discount still applies to the mixed quotation'));
 
@@ -207,14 +228,34 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await page.fill('#q-client', 'Priya & Raj Patel');
   await page.fill('#q-date', '2027-06-14');
   await page.fill('#q-venue', 'The Grand Hall, Leicester');
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#q-download')]);
-  expect(download.suggestedFilename() === 'JNB-Events-Quotation-priya-raj-patel-14-06-2027.pdf', tag('PDF filename'));
-  const bytes = readFileSync(await download.path());
-  expect(bytes.subarray(0, 5).toString() === '%PDF-', tag('package PDF is a PDF'));
-  const pageCount = (bytes.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
-  expect(pageCount >= 5, tag(`package PDF paginates (found ${pageCount} pages)`));
-  expect(bytes.length > 20000, tag(`package PDF size ${bytes.length}`));
+
+  const download = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#q-download')]);
+    const buf = readFileSync(await file.path());
+    return { name: file.suggestedFilename(), buf, pages: (buf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length };
+  };
+
+  const first = await download();
+  expect(first.name === 'JNB-Events-Quotation-priya-raj-patel-14-06-2027.pdf', tag('PDF filename'));
+  expect(first.buf.subarray(0, 5).toString() === '%PDF-', tag('package PDF is a PDF'));
+  expect(first.pages >= 5, tag(`package PDF paginates (found ${first.pages} pages)`));
+  expect(first.buf.length > 20000, tag(`package PDF size ${first.buf.length}`));
   expect((await t('q-status')).includes('downloaded'), tag('package PDF status message'));
+
+  // Three packages with eight inclusions each must stay on clearly separated, continued pages without
+  // losing the notice page.
+  for (let i = 0; i < 2; i += 1) {
+    const before = await page.locator('[data-row]').count();
+    await page.selectOption('#q-package', 'six-pillar-mandap');
+    await page.click('#q-add-package');
+    await page.locator('[data-row]').nth(before).locator('[data-price]').fill('1200');
+  }
+  const groups = await page.locator('[data-row]').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.groupId).filter(Boolean))]);
+  expect(groups.length === 4, tag(`four package groups (${groups.join(', ')})`));
+  const many = await download();
+  expect(many.pages > first.pages, tag(`more packages add pages (${first.pages} -> ${many.pages})`));
+  expect(many.pages <= 10, tag(`pagination stays reasonable (${many.pages} pages)`));
+  expect(many.buf.subarray(0, 5).toString() === '%PDF-', tag('multi-package PDF is a PDF'));
   expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
   await ctx.close();
 }
