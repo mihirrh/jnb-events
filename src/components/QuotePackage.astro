@@ -5,6 +5,8 @@
  * Rendered once as a `<template>`: the page script clones it for each package the owner adds, writes the
  * preset name and appends inclusion rows cloned from `QuoteRow`. Inclusions therefore keep exactly the same
  * description, price, Free and Remove behaviour as individual items — only their container differs.
+ * Extra inclusions can be added to a package by hand; they live in the same card and never leak into the
+ * Individual items list.
  */
 ---
 <article class="border border-line bg-cream-deep/40 p-5 sm:p-6" data-package>
@@ -26,8 +28,13 @@
     <p class="text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-muted">What&rsquo;s included</p>
     <ul data-inclusions class="mt-1 border-b border-line"></ul>
     <p data-inclusions-empty class="py-3 text-sm text-muted" hidden>Every inclusion has been removed.</p>
-    <button type="button" data-restore class="mt-4 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:decoration-gold" hidden>
-      Restore removed inclusions
-    </button>
+    <div class="mt-1 flex flex-wrap items-center gap-x-8">
+      <button type="button" data-add-inclusion class="inline-flex min-h-11 items-center text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:decoration-gold">
+        Add inclusion
+      </button>
+      <button type="button" data-restore class="inline-flex min-h-11 items-center text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:decoration-gold" hidden>
+        Restore removed inclusions
+      </button>
+    </div>
   </div>
 </article>

@@ -79,7 +79,7 @@ const vatRate = formatPercent(q.vat.rate);
                 </div>
                 <button type="button" id="q-add-package" class="btn btn-line w-full sm:w-auto sm:shrink-0">Add package</button>
               </div>
-              <p id="q-package-help" class="mt-2 text-sm text-muted">Adds the package and its complimentary inclusions. Enter the package price yourself.</p>
+              <p id="q-package-help" class="mt-2 text-sm text-muted">Adds the package and its complimentary inclusions. Enter the package price yourself, then edit or add inclusions inside the card.</p>
               <p id="q-package-status" class="mt-2 min-h-[1.5em] text-sm text-gold-deep" role="status"></p>
 
               <div id="q-packages" class="mt-6 space-y-8"></div>
@@ -321,7 +321,10 @@ const vatRate = formatPercent(q.vat.rate);
       const fragment = template.content.cloneNode(true) as DocumentFragment;
       const row = fragment.querySelector<HTMLElement>('[data-row]')!;
       row.dataset.inclusion = '';
-      row.querySelector<HTMLInputElement>('[data-desc]')!.value = description;
+      const desc = row.querySelector<HTMLInputElement>('[data-desc]')!;
+      desc.value = description;
+      // An inclusion added by hand starts with a helpful prompt instead of an empty-looking box.
+      if (!description) desc.placeholder = 'Describe the inclusion';
       const price = row.querySelector<HTMLInputElement>('[data-price]')!;
       price.value = free ? '' : (pence / 100).toFixed(2);
       price.placeholder = free ? 'Free' : '0.00';
@@ -389,6 +392,18 @@ const vatRate = formatPercent(q.vat.rate);
         renumberInclusions();
         syncCard(card);
         render();
+        status.textContent = '';
+        return;
+      }
+
+      const addInclusion = target.closest<HTMLButtonElement>('[data-add-inclusion]');
+      if (addInclusion) {
+        const card = addInclusion.closest<HTMLElement>('[data-package]')!;
+        const row = appendInclusion(card, '', true);
+        renumberInclusions();
+        syncCard(card);
+        render();
+        row.querySelector<HTMLInputElement>('[data-desc]')!.focus();
         status.textContent = '';
         return;
       }
