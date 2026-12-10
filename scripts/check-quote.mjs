@@ -303,6 +303,31 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect(many.pages <= 10, tag(`pagination stays reasonable (${many.pages} pages)`));
   expect(many.buf.subarray(0, 5).toString() === '%PDF-', tag('multi-package PDF is a PDF'));
 
+  // Extra inclusions can be added inside a package, including one whose preset lists none.
+  const firstCard = page.locator('#q-packages [data-package]').first();
+  expect((await firstCard.locator('[data-inclusion]').count()) === 0, tag('first card has no preset inclusions'));
+  await firstCard.locator('[data-add-inclusion]').click();
+  expect((await firstCard.locator('[data-inclusion]').count()) === 1, tag('extra inclusion added to the card'));
+  expect((await page.locator('#q-rows [data-row]').count()) === 7, tag('extra inclusion stayed out of individual items'));
+  const extra = firstCard.locator('[data-inclusion]').first();
+  expect((await extra.locator('[data-desc]').inputValue()) === '', tag('extra inclusion starts blank'));
+  expect(await extra.locator('[data-free]').isChecked(), tag('extra inclusion starts free'));
+  expect(await extra.locator('[data-price]').isDisabled(), tag('extra inclusion price starts disabled'));
+  await extra.locator('[data-desc]').fill('Extra fairy lights');
+  expect((await t('q-subtotal')) === '£7,075.00', tag('free extra inclusion adds no cost'));
+  await extra.locator('[data-free]').uncheck();
+  await extra.locator('[data-price]').fill('40');
+  expect((await t('q-subtotal')) === '£7,115.00', tag('charged extra inclusion counted once'));
+  const withExtra = await download();
+  expect(withExtra.buf.subarray(0, 5).toString() === '%PDF-', tag('PDF with an extra inclusion downloads'));
+  await extra.locator('[data-remove]').click();
+  expect((await firstCard.locator('[data-inclusion]').count()) === 0, tag('extra inclusion removable'));
+  expect((await firstCard.locator('[data-inclusions-empty]').innerText()).includes('Every inclusion'), tag('empty note explains the removal'));
+  expect((await t('q-subtotal')) === '£7,075.00', tag('removing the extra inclusion drops its charge'));
+  await firstCard.locator('[data-restore]').click();
+  expect((await firstCard.locator('[data-inclusion]').count()) === 1, tag('extra inclusion restored'));
+  expect((await t('q-subtotal')) === '£7,115.00', tag('restored extra inclusion keeps its charge'));
+
   // Emptying the Packages section never touches the individual items.
   while ((await page.locator('#q-packages [data-remove-package]').count()) > 0) {
     await page.locator('#q-packages [data-remove-package]').first().click();
