@@ -18,6 +18,8 @@ See [security.md](security.md) and [decisions/0003-owner-only-quote-tool.md](dec
 ## Quotation behaviour
 
 - The owner enters the client name, event date and venue, and edits line items, prices, a percentage discount and VAT.
+- Packages are optional shortcuts, never a requirement. Adding one appends a normal billable row (price deliberately blank, because the owner decides it per quotation) plus one free, editable row per complimentary inclusion. The owner can still build a quotation entirely by hand.
+- Package definitions live in `src/data/quote-packages.ts` (code, not CMS content) and hold no prices: id, name, optional description, inclusions and an `active` flag.
 - All money maths uses whole pence; `src/lib/quote.ts` is the single source of truth.
 - The PDF is generated in the browser with PDFKit and is never uploaded or stored.
 - Starting items, discount/VAT defaults and PDF wording are CMS-editable in `src/content/pages/quote.yaml`.

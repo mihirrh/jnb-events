@@ -2,6 +2,14 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Quote builder package presets
+
+- Added `src/data/quote-packages.ts`: price-free, typed package definitions (`6 Pillar Mandap` with its eight complimentary inclusions, `4 Pillar Mandap` with none yet) plus an `active` flag and an `ACTIVE_QUOTE_PACKAGES` list for the builder.
+- Added an **Add a package** control above the line-item list on `/quote/`. Pressing **Add package** appends the package as a normal billable row with a blank price, then one free, editable row per inclusion — all cloned from the existing `QuoteRow` template, so descriptions, the Free toggle, Remove, renumbering, labels and the empty state behave exactly as before.
+- The six `quote.yaml` defaults, manual add/remove, discount/VAT maths, the browser-side PDF and the Cloudflare password gate are unchanged.
+- Extended `scripts/check-quote.mjs`: package dropdown contents, no accidental add, blank/editable package price, all eight inclusions free, charged inclusions, multiple packages, manual rows alongside packages, sequential IDs/labels, VAT after discount, PDF pagination and a phone-width overflow/tap-target check.
+- Updated `business-rules.md`, `architecture.md`, `tech-stack.md`, `README.md` and the work log.
+
 ## 2026-12-10 — Git-backed Agent Skills library
 
 - Added eight project skills under `.agents/skills/` using the open Agent Skills format: `astro-development`, `technical-seo`, `local-seo-content`, `geo-aeo-optimisation`, `jnb-brand-design`, `cloudflare-pages-security`, `performance-accessibility` and `code-review-release`.

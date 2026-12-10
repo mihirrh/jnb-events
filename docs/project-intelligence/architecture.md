@@ -67,6 +67,7 @@ Two functions run at the edge:
 - `schema.ts` — JSON-LD builders (LocalBusiness, WebSite, Service, FAQPage, BreadcrumbList, ImageGallery, ItemList, AboutPage, ContactPage).
 - `quote.ts` — pence-based quotation maths (single source of truth).
 - `quote-pdf.ts` — client-side PDFKit document builder.
+- `../data/quote-packages.ts` — price-free package presets (main item name plus complimentary inclusions) for the quote builder.
 - `categories.ts` — `PROJECT_CATEGORIES`, kept in sync with `.pages.yml`.
 - `nav.ts` — primary navigation.
 - `instagram.ts` — optional build-time Instagram fetch and image re-encoding.
