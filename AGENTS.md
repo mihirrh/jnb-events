@@ -1,21 +1,71 @@
 # JNB Events — agent instructions
 
-JNB Events is a live, established Astro site for a Leicester-based luxury Asian wedding and events business. It is **not** a greenfield build. This file is the short, cross-agent entry point; the knowledge base lives in [`docs/project-intelligence/`](docs/project-intelligence/README.md).
+JNB Events is a live, established Astro site for a Leicester-based luxury Asian wedding and events business. It is **not** a greenfield build. This file is the short, cross-agent entry point for project knowledge and specialist skills.
 
 ## Start here
 
 1. Read [`docs/project-intelligence/README.md`](docs/project-intelligence/README.md) at the start of a non-trivial task.
 2. Load only the documents relevant to the task (business, architecture, design, security, SEO, decisions, roadmap).
-3. Read [`README.md`](README.md) for how to run, edit and deploy the site.
-4. Then inspect the source files you intend to change.
+3. Identify which [Agent Skills](#agent-skills) match the task and load only those `SKILL.md` files.
+4. Read [`README.md`](README.md) for how to run, edit and deploy the site.
+5. Then inspect the source files you intend to change.
 
-## Authority
+## Project knowledge
 
-- **Source code and configuration** are the authority for what the site currently does.
-- **Project Intelligence** is the authority for established decisions, business requirements, security rules and intent.
-- **`README.md`** is the operating guide. Older documents (`WEBSITE_OVERVIEW.md`, `PRD.md`, `DEVELOPMENT.md`, setup notes) contain known drift; verify against source.
+The authoritative project documentation is under [`docs/project-intelligence/`](docs/project-intelligence/README.md). It records established requirements, security rules, SEO strategy, design guardrails, architectural decisions, known issues and outstanding work.
 
-If they disagree, inspect the code, fix the knowledge base, and record why if it matters. See [`docs/project-intelligence/known-issues.md`](docs/project-intelligence/known-issues.md).
+Consult the relevant document before making significant architectural, SEO, design or security changes:
+
+- Business, content and `/quote/` rules → [`business-rules.md`](docs/project-intelligence/business-rules.md)
+- Security and access control → [`security.md`](docs/project-intelligence/security.md)
+- Architecture and data flow → [`architecture.md`](docs/project-intelligence/architecture.md)
+- Stack and commands → [`tech-stack.md`](docs/project-intelligence/tech-stack.md)
+- Design system → [`design-system.md`](docs/project-intelligence/design-system.md)
+- SEO, local, GEO/AEO, indexing → [`seo/README.md`](docs/project-intelligence/seo/README.md)
+- Decisions and history → [`decisions/README.md`](docs/project-intelligence/decisions/README.md), [`work-log.md`](docs/project-intelligence/work-log.md)
+- Known issues and future work → [`known-issues.md`](docs/project-intelligence/known-issues.md), [`roadmap.md`](docs/project-intelligence/roadmap.md)
+
+Source code and configuration are the authority for what the site currently does. Project Intelligence is the authority for established decisions, intent and business requirements. If they disagree, inspect the code, fix the knowledge base, and record why if it matters.
+
+Older documents (`WEBSITE_OVERVIEW.md`, `PRD.md`, `DEVELOPMENT.md`, setup notes) contain known drift; verify against source.
+
+## Agent skills
+
+Project skills live in [`.agents/skills/`](.agents/skills/README.md) and follow the open [Agent Skills standard](https://agentskills.io/specification). Each skill is a directory containing a `SKILL.md` with YAML frontmatter (`name`, `description`) and task-specific instructions.
+
+| Skill | Activate when |
+| --- | --- |
+| `astro-development` | Changing Astro pages, components, layouts, content collections, TypeScript, Tailwind or build configuration. |
+| `technical-seo` | Auditing or implementing crawlability, indexing, canonicals, metadata, structured data, sitemaps, robots or redirects. |
+| `local-seo-content` | Creating or improving service pages, `/areas/` landing pages or city-specific content. |
+| `geo-aeo-optimisation` | Improving AI search, answer-engine visibility, `llms.txt` or FAQ/AEO content. |
+| `jnb-brand-design` | Designing or improving visuals, layouts, heroes, navigation, motion or responsive interfaces. |
+| `cloudflare-pages-security` | Working with Cloudflare Pages, Functions, deployment, DNS, caching, headers, secrets or protected routes. |
+| `performance-accessibility` | Auditing speed, Core Web Vitals, loading, accessibility, keyboard use or reduced motion. |
+| `code-review-release` | Reviewing a diff, validating a change, preparing a release or checking work before commit. |
+
+### How to activate skills
+
+1. Match the task to one or more skill descriptions.
+2. Load only the relevant `SKILL.md` file(s). Do not preload every skill.
+3. Combine skills when a task crosses disciplines (for example, a new area page uses `local-seo-content`, `technical-seo` and `astro-development`).
+4. Open additional references or scripts only when a skill step requires them.
+5. Follow this file and Project Intelligence even when a skill is active.
+
+Agents that natively support project-level Agent Skills can discover `.agents/skills/` automatically. Agents that do not should use this table and open the relevant `SKILL.md` directly. Do not pretend a client supports a capability it does not have.
+
+## Conflict resolution
+
+Use this precedence:
+
+1. Explicit user instructions for the current task.
+2. Security and business-critical requirements.
+3. This `AGENTS.md`.
+4. Authoritative Project Intelligence and accepted ADRs.
+5. The relevant Agent Skill.
+6. General agent assumptions.
+
+If documents conflict, do not silently choose a solution. Explain the conflict and request clarification where necessary.
 
 ## Non-negotiable rules
 
@@ -34,6 +84,7 @@ Search the existing implementation before adding a page, component, schema type,
 - Record meaningful architectural decisions in [`docs/project-intelligence/decisions/`](docs/project-intelligence/decisions/README.md).
 - Update the relevant document when significant functionality, security, SEO, design or business rules change.
 - Add a work-log entry for significant changes.
+- Add or update a skill when a recurring specialist workflow changes.
 - Do not create competing instruction files (`CLAUDE.md`, Cursor rules, duplicated prompts). Point tools at this file and the knowledge index.
 - Follow [`docs/project-intelligence/maintenance.md`](docs/project-intelligence/maintenance.md).
 
@@ -41,6 +92,6 @@ Search the existing implementation before adding a page, component, schema type,
 
 - `site.config.mjs` is the single source of truth for the domain; never hardcode the hostname.
 - Keep `PROJECT_CATEGORIES` in `src/lib/categories.ts` in sync with both category lists in `.pages.yml`.
-- Run `npm run verify` (knowledge-base validation + Astro check + build + `audit-dist` + `seo-verify`) before claiming work is done. Do not bypass the audit scripts.
+- Run `npm run verify` (skill + knowledge-base validation, Astro check, build, `audit-dist`, `seo-verify`) before claiming work is done. Do not bypass the audit scripts.
 - `dist/` is gitignored and may be stale; never infer routes from it — run a build.
 - Do not add paid services or analytics without explicit owner approval.

@@ -15,6 +15,7 @@ This is a lightweight decision journal. It records choices that are likely to ma
 | [0007](0007-whatsapp-first-no-analytics.md) | Make WhatsApp the primary conversion and omit analytics | Accepted |
 | [0008](0008-git-backed-project-intelligence.md) | Replace server-based Agent Memory with Git-backed Project Intelligence | Accepted |
 | [0009](0009-indexing-guardrails.md) | Apply noindex and sitemap guardrails to thin or private pages | Accepted |
+| [0010](0010-git-backed-agent-skills.md) | Use a Git-backed Agent Skills library | Accepted |
 
 ## When to add a decision
 

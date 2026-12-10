@@ -171,13 +171,13 @@ if (existsSync(decisionsDir)) {
 const INTEGRATION_ALLOWLIST = new Set([
   'docs/project-intelligence/migration-manifest.md',
   'docs/project-intelligence/decisions/0008-git-backed-project-intelligence.md',
+  'scripts/validate-skills.mjs',
 ]);
 const integrationPatterns = [
   /agentmemory/i,
   /@agentmemory/i,
   /localhost:3111/i,
   /skills-lock\.json/i,
-  /\.agents\/skills/i,
   /agentmemory\s+connect/i,
 ];
 

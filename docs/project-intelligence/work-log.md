@@ -2,6 +2,15 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Git-backed Agent Skills library
+
+- Added eight project skills under `.agents/skills/` using the open Agent Skills format: `astro-development`, `technical-seo`, `local-seo-content`, `geo-aeo-optimisation`, `jnb-brand-design`, `cloudflare-pages-security`, `performance-accessibility` and `code-review-release`.
+- Added `.agents/skills/README.md` explaining the standard, inventory, activation, authoring and validation.
+- Updated `AGENTS.md` with project-knowledge pointers, the skill inventory, activation guidance and conflict precedence.
+- Added `scripts/validate-skills.mjs` and wired it into `npm run verify`.
+- Added [ADR-0010](decisions/0010-git-backed-agent-skills.md).
+- Verification: skills and Project Intelligence validators passed; the full site verification suite is recorded in the implementation report.
+
 ## 2026-12-09 — Git-backed Project Intelligence migration
 
 - Removed the repository-scoped Agent Memory skills, lockfile entries, setup guide and README section.
