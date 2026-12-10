@@ -156,7 +156,7 @@ The owner-only quote builder lives at `/quote/`. It is not linked from the menu,
 2. Edit the line items (description and price). Tick **Free** to print FREE instead of a price. **Add line item** and **Remove** change the list.
 3. Optional: pick a package under **Add a package** and press **Add package**. It adds the package as a normal row with a blank price (you type the price) plus its complimentary inclusions as free rows. You can add the same package again, mix several packages, and edit or remove any of the rows afterwards. Packages are defined in `src/data/quote-packages.ts` and never carry a price.
 4. Switch the discount on or off and set its percentage; switch VAT (20%) on or off. The summary updates instantly: Subtotal, then discount, then VAT, then Final total. VAT is worked out on the price after discount.
-5. Press **Download PDF**. The four-page quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages.
+5. Press **Download PDF**. The quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages. A package prints as one block: its name and price, then the complimentary inclusions on a cream panel with gold ticks and an INCLUDED label.
 
 **Password.** `/quote/` is protected by a sign-in page that runs on Cloudflare (`functions/quote/[[path]].ts`), so the builder is never sent to anyone who has not entered the password. The password is **not** in this repository. To set or change it:
 
@@ -168,7 +168,7 @@ Sign-in lasts 12 hours on that browser. Use a long password (a few random words 
 
 To change the starting line items, the default discount and VAT, or any of the wording printed in the PDF, edit **Quote builder defaults** in Pages CMS (`src/content/pages/quote.yaml`). Package presets are code, not CMS content: add or hide one in `src/data/quote-packages.ts`. The client details are typed in each time and are never saved.
 
-How it is built: `src/lib/quote.ts` does all money maths in whole pence (no rounding drift); `src/lib/quote-pdf.ts` draws the PDF with [PDFKit](https://pdfkit.org), using the logo's vector wordmark (`src/lib/brand-paths.ts`). The PDF engine and fonts (about 530 kB) are fetched only when **Download PDF** is pressed, so the page itself loads about 6 kB of script and the rest of the site still ships no JavaScript.
+How it is built: `src/lib/quote.ts` does all money maths in whole pence (no rounding drift) and carries the optional `group` metadata that marks package rows; `src/lib/quote-pdf.ts` draws the PDF with [PDFKit](https://pdfkit.org), grouping those rows into package panels and using the logo's vector wordmark (`src/lib/brand-paths.ts`). The PDF engine and fonts (about 530 kB) are fetched only when **Download PDF** is pressed, so the page itself loads about 6 kB of script and the rest of the site still ships no JavaScript.
 
 ### Change the WhatsApp number or message
 

@@ -2,6 +2,15 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Quote PDF package presentation
+
+- Package rows now carry explicit `QuoteItem.group` metadata (`packageId`, `groupId`, `role`), written by the builder into the row dataset and read back by `readItems()`. Nothing is matched on descriptions.
+- `quote-pdf.ts` groups consecutive rows of one package (`quoteBlocks()`) and draws the package as a block: a `PACKAGE` eyebrow, the name in Bodoni Moda, the manually entered price, then its inclusions on a warm cream panel with gold ticks, an `INCLUDED` label and one closing note ("All items included at no extra cost").
+- Panels continue across pages with the package name repeated as "— continued"; a heading is never separated from its first inclusion, a split never leaves one inclusion alone, and the closing note prints once at the end.
+- Charged inclusions show their price instead of `INCLUDED` and suppress the closing note. Packages with no inclusions print as a heading and price closed by a hairline.
+- Standalone items, totals, branding, the four fixed pages and all maths are unchanged. `quote.yaml` lead and the on-page small print no longer promise a fixed four pages.
+- Extended `scripts/check-quote.mjs`: row metadata for main/inclusion/manual rows, distinct group ids for two packages, a four-package quotation that paginates further, and the existing totals/PDF checks.
+
 ## 2026-12-10 — Quote builder package presets
 
 - Added `src/data/quote-packages.ts`: price-free, typed package definitions (`6 Pillar Mandap` with its eight complimentary inclusions, `4 Pillar Mandap` with none yet) plus an `active` flag and an `ACTIVE_QUOTE_PACKAGES` list for the builder.

@@ -23,7 +23,8 @@ See [security.md](security.md) and [decisions/0003-owner-only-quote-tool.md](dec
 - All money maths uses whole pence; `src/lib/quote.ts` is the single source of truth.
 - The PDF is generated in the browser with PDFKit and is never uploaded or stored.
 - Starting items, discount/VAT defaults and PDF wording are CMS-editable in `src/content/pages/quote.yaml`.
-- The PDF is a branded four-page A4 document: Cover, About us, Event Details, Important Notice.
+- The PDF is a branded A4 document with a Cover, About us and Important Notice page around the itemised Event Details. Long quotations continue onto extra pages.
+- Packages are printed as one visual block: the package name and its manually entered price, then its complimentary inclusions on a warm cream panel with gold ticks and an INCLUDED label. The block is recognised from explicit row metadata (`QuoteItem.group`), never by matching descriptions.
 
 Do not change the pence maths, the cookie contract or the password gate without explicit owner authorisation.
 

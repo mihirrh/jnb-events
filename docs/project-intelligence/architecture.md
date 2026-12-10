@@ -65,8 +65,8 @@ Two functions run at the edge:
 
 - `content.ts` — collection querying and helpers.
 - `schema.ts` — JSON-LD builders (LocalBusiness, WebSite, Service, FAQPage, BreadcrumbList, ImageGallery, ItemList, AboutPage, ContactPage).
-- `quote.ts` — pence-based quotation maths (single source of truth).
-- `quote-pdf.ts` — client-side PDFKit document builder.
+- `quote.ts` — pence-based quotation maths (single source of truth) and the optional `QuoteItem.group` metadata that marks package rows.
+- `quote-pdf.ts` — client-side PDFKit document builder; groups package rows into their own panels via `quoteBlocks()`.
 - `../data/quote-packages.ts` — price-free package presets (main item name plus complimentary inclusions) for the quote builder.
 - `categories.ts` — `PROJECT_CATEGORIES`, kept in sync with `.pages.yml`.
 - `nav.ts` — primary navigation.
@@ -97,7 +97,7 @@ Key UI components include `SEO.astro`, `BaseLayout.astro`, `Header.astro`, `Foot
 1. The owner signs in to `/quote/` through the Cloudflare password gate.
 2. The page loads CMS-configured defaults and starting line items.
 3. All edits and totals are calculated in the browser using whole pence.
-4. Downloading the PDF lazily imports PDFKit and paints a branded four-page A4 document.
+4. Downloading the PDF lazily imports PDFKit and paints a branded A4 document: cover, about us, itemised details (package rows drawn as grouped panels) and the important notice.
 5. Nothing is uploaded or stored; the PDF is generated locally in the browser.
 
 ### Instagram (optional)
