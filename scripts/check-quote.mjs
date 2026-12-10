@@ -1,6 +1,7 @@
 /**
  * End-to-end test of the quote builder in a real browser: live totals, discount and VAT switches,
- * add / remove line items, and an actual "Download PDF" (the downloaded file is checked for 4 pages).
+ * add / remove line items, package presets and their free inclusions, and actual "Download PDF"
+ * files (the default quotation is 4 pages; a package-heavy quotation must paginate further).
  *   node scripts/check-quote.mjs     (run `npm run build` first)
  */
 import { chromium } from 'playwright';
@@ -104,6 +105,137 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await ctx.close();
 }
 
+// Package presets: one manual-priced main row plus free, editable inclusion rows.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const t = (id) => page.locator(`#${id}`).innerText();
+  const tag = (m) => `packages: ${m}`;
+
+  await page.goto(`${BASE}/quote/`);
+  const options = await page.locator('#q-package option').allTextContents();
+  expect(options[0].includes('Select a package'), tag(`placeholder option (${options[0]})`));
+  expect(options.includes('6 Pillar Mandap'), tag('6 Pillar Mandap is offered'));
+  expect(options.includes('4 Pillar Mandap'), tag('4 Pillar Mandap is offered'));
+
+  // Selecting a package alone, or pressing Add with nothing selected, must not add anything.
+  expect((await page.locator('[data-row]').count()) === 6, tag('six defaults before a package'));
+  await page.click('#q-add-package');
+  expect((await page.locator('[data-row]').count()) === 6, tag('empty selection adds nothing'));
+  expect((await t('q-package-status')).includes('Select a package'), tag('empty selection prompts for a package'));
+  await page.selectOption('#q-package', 'six-pillar-mandap');
+  expect((await page.locator('[data-row]').count()) === 6, tag('selecting does not add a package'));
+  await page.click('#q-add-package');
+  expect((await page.locator('[data-row]').count()) === 15, tag('main package + eight inclusions added'));
+
+  const main = page.locator('[data-row]').nth(6);
+  expect((await main.locator('[data-desc]').inputValue()) === '6 Pillar Mandap', tag('main package description'));
+  expect((await main.locator('[data-price]').inputValue()) === '', tag('package price starts blank'));
+  expect(!(await main.locator('[data-price]').isDisabled()), tag('package price is editable'));
+  expect((await t('q-subtotal')) === '£2,625.00', tag('free inclusions add zero before pricing'));
+
+  const inclusions = [
+    '6 Ornate Bridal Chairs',
+    '2 Bajots & Patlas',
+    '1 Havan Kund',
+    '4 Choris',
+    'Ganesh for Ever — Ornate Ganesh statue and welcome display.',
+    'Entrance Gate — Decorative ceremony entrance archway.',
+    'Pleated Backdrop for Mandap.',
+    'Carpet for Mandap & Walkway.',
+  ];
+  for (let i = 0; i < inclusions.length; i += 1) {
+    const row = page.locator('[data-row]').nth(7 + i);
+    expect((await row.locator('[data-desc]').inputValue()) === inclusions[i], tag(`inclusion ${i + 1} description`));
+    expect(await row.locator('[data-free]').isChecked(), tag(`inclusion ${i + 1} is free`));
+    expect(await row.locator('[data-price]').isDisabled(), tag(`inclusion ${i + 1} price disabled`));
+  }
+
+  // The owner decides the package price.
+  await main.locator('[data-price]').fill('1500');
+  expect((await t('q-subtotal')) === '£4,125.00', tag('package price updates subtotal'));
+  expect((await t('q-discount')) === '–£412.50', tag('discount recalculated'));
+  expect((await t('q-total')) === '£3,712.50', tag('total after package price and discount'));
+
+  // Inclusions stay ordinary rows: edit one, then charge for it.
+  const firstInclusion = page.locator('[data-row]').nth(7);
+  await firstInclusion.locator('[data-desc]').fill('6 Ornate Bridal Chairs (upgraded)');
+  expect((await firstInclusion.locator('[data-desc]').inputValue()).includes('upgraded'), tag('inclusion description editable'));
+  await firstInclusion.locator('[data-free]').uncheck();
+  await firstInclusion.locator('[data-price]').fill('25.50');
+  expect((await t('q-subtotal')) === '£4,150.50', tag('charged inclusion updates subtotal'));
+
+  // VAT is still calculated after discount.
+  await page.check('#q-vat-on');
+  expect((await t('q-vat')) === '£747.09', tag('VAT after discount'));
+  expect((await t('q-total')) === '£4,482.54', tag('total with VAT'));
+  await page.uncheck('#q-vat-on');
+
+  // Removing a package inclusion leaves the configuration untouched.
+  await page.locator('[data-row]').nth(8).locator('[data-remove]').click();
+  expect((await page.locator('[data-row]').count()) === 14, tag('inclusion removed'));
+  expect((await t('q-subtotal')) === '£4,150.50', tag('removing a free inclusion leaves subtotal'));
+
+  // A second package adds its own main row; 4 Pillar Mandap has no inclusions yet.
+  await page.selectOption('#q-package', 'four-pillar-mandap');
+  await page.click('#q-add-package');
+  expect((await page.locator('[data-row]').count()) === 15, tag('second package added'));
+  const secondMain = page.locator('[data-row]').nth(14);
+  expect((await secondMain.locator('[data-desc]').inputValue()) === '4 Pillar Mandap', tag('second package description'));
+  expect((await secondMain.locator('[data-price]').inputValue()) === '', tag('second package price starts blank'));
+  await secondMain.locator('[data-price]').fill('800');
+  expect((await t('q-subtotal')) === '£4,950.50', tag('second package price updates subtotal'));
+
+  // Manual line items still work alongside packages.
+  await page.click('#q-add');
+  expect((await page.locator('[data-row]').count()) === 16, tag('manual row still added'));
+  await page.fill('#q-desc-16', 'Travel costs');
+  await page.fill('#q-price-16', '50');
+  expect((await t('q-subtotal')) === '£5,000.50', tag('manual row counted with packages'));
+  expect((await t('q-total')) === '£4,500.45', tag('discount still applies to the mixed quotation'));
+
+  // IDs and labels remain sequential after package and manual changes.
+  const ids = await page.locator('[data-desc]').evaluateAll((els) => els.map((e) => e.id));
+  expect(ids.every((id, i) => id === `q-desc-${i + 1}`), tag(`ids renumbered (${ids.join()})`));
+  const orphan = await page.evaluate(() => [...document.querySelectorAll('label[for]')].filter((l) => !document.getElementById(l.htmlFor)).length);
+  expect(orphan === 0, tag('every label points at a field'));
+
+  // The package-heavy PDF stays valid and paginates beyond the four default pages.
+  await page.fill('#q-client', 'Priya & Raj Patel');
+  await page.fill('#q-date', '2027-06-14');
+  await page.fill('#q-venue', 'The Grand Hall, Leicester');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#q-download')]);
+  expect(download.suggestedFilename() === 'JNB-Events-Quotation-priya-raj-patel-14-06-2027.pdf', tag('PDF filename'));
+  const bytes = readFileSync(await download.path());
+  expect(bytes.subarray(0, 5).toString() === '%PDF-', tag('package PDF is a PDF'));
+  const pageCount = (bytes.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+  expect(pageCount >= 5, tag(`package PDF paginates (found ${pageCount} pages)`));
+  expect(bytes.length > 20000, tag(`package PDF size ${bytes.length}`));
+  expect((await t('q-status')).includes('downloaded'), tag('package PDF status message'));
+  expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
+  await ctx.close();
+}
+
+// The package control must remain usable and overflow-free on a phone.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/quote/`);
+  await page.selectOption('#q-package', 'six-pillar-mandap');
+  await page.click('#q-add-package');
+  expect((await page.locator('[data-row]').count()) === 15, 'packages mobile: rows added');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow <= 0, `packages mobile: horizontal overflow ${overflow}px`);
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('#quote-form select, #quote-form button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || r.width < 43); }).length,
+  );
+  expect(small === 0, `packages mobile: ${small} controls under 44px`);
+  await ctx.close();
+}
+
 // Without JavaScript the page must still read sensibly (server-rendered defaults)
 {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
@@ -120,4 +252,4 @@ if (problems.length) {
   console.error('\nQuote builder problems:\n - ' + problems.join('\n - '));
   process.exit(1);
 }
-console.log('Quote builder check passed: totals, toggles, add/remove, real PDF download (phone + desktop), no-JS fallback.');
+console.log('Quote builder check passed: totals, toggles, add/remove, package presets, real PDF downloads (phone + desktop), no-JS fallback.');
