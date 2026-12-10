@@ -34,6 +34,7 @@ Do **not** update it for routine copy edits, dependency bumps, formatting or min
 | Design tokens or accessibility | [design-system.md](design-system.md) |
 | SEO, local pages, indexing | [seo/](seo/README.md) |
 | A significant choice | A new [decision record](decisions/README.md) |
+| A recurring specialist workflow | A skill in [`.agents/skills/`](../../.agents/skills/README.md) |
 | Significant completed work | [work-log.md](work-log.md) |
 | Defects, drift, constraints | [known-issues.md](known-issues.md) |
 | Future work | [roadmap.md](roadmap.md) |
@@ -57,6 +58,7 @@ A decision is worth recording when it is likely to be questioned later or when v
 - Prefer a short statement plus a link to the canonical document or source file.
 - Do not copy large tables or code into multiple documents.
 - Do not repeat the whole knowledge base in `AGENTS.md`; it points here.
+- Do not duplicate project knowledge inside Agent Skills; skills link here and encode the procedure.
 - If two documents need the same fact, put it in the most specific one and link from the other.
 - Do not duplicate the README's operating instructions; link to it.
 
@@ -99,11 +101,15 @@ Git is the only synchronisation mechanism. There is no memory server, database e
 - No Agent Memory integration remains in the repository.
 - No obvious secret has been added.
 
+`scripts/validate-skills.mjs` also runs in `npm run verify`. It checks the eight project skills, their YAML frontmatter and naming, relative references, size limits and the same safety rules. See [`.agents/skills/README.md`](../../.agents/skills/README.md).
+
 If a check fails, fix the document or the reference. Do not weaken the validator to hide a real problem.
 
 ## Agent-specific instruction files
 
 `AGENTS.md` at the repository root is the cross-agent instruction file. It is read by OpenCode and is the standard place for Codex, Claude Code and other compatible agents to find project instructions. Do not create competing `CLAUDE.md`, Cursor rules or duplicated prompt files. If a tool does not read `AGENTS.md`, configure that tool to point at it rather than copying the knowledge base.
+
+Reusable specialist workflows live in [`.agents/skills/`](../../.agents/skills/README.md). They are discovered by their `name` and `description`, loaded only when relevant, and link back to this knowledge base. Do not duplicate knowledge-base content into a skill or create a second knowledge base.
 
 ## Secrets
 

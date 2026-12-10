@@ -43,6 +43,16 @@ It is deliberately not a transcript of every conversation or edit. Source code i
 
 Do not read every document for every task. Load what the task needs.
 
+## Agent Skills
+
+Reusable specialist workflows live in [`.agents/skills/`](../../.agents/skills/README.md), following the open Agent Skills standard. They load only when a task matches their description and link back here for authoritative requirements and decisions.
+
+- Project Intelligence remains the single source of truth for what the project is and why.
+- Skills encode how to perform a recurring task and which checks to run.
+- Do not duplicate this knowledge base inside a skill or create a second knowledge base.
+
+`AGENTS.md` lists the available skills and explains activation and conflict precedence.
+
 ## Map of the knowledge base
 
 | File | Contents |
@@ -102,7 +112,7 @@ If two laptops edit the same knowledge file, resolve the conflict like any other
 
 ## Validation
 
-`npm run verify` runs `scripts/validate-intelligence.mjs` before the Astro checks. It verifies that required files exist, internal Markdown links resolve, decision records follow the template, `AGENTS.md` points here, no Agent Memory integration remains, and no obvious secret has been added. It uses only Node and the standard library.
+`npm run verify` runs `scripts/validate-intelligence.mjs` and `scripts/validate-skills.mjs` before the Astro checks. The intelligence validator verifies that required files exist, internal Markdown links resolve, decision records follow the template, `AGENTS.md` points here, no Agent Memory integration remains, and no obvious secret has been added. The skills validator checks the eight project skills, their YAML frontmatter and naming, relative references, size limits and the same safety rules. Both use only Node and the standard library.
 
 ## Related documentation
 

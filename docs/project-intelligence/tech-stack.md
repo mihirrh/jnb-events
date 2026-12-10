@@ -53,7 +53,8 @@ Cloudflare Pages auto-deploys on pushes to the production branch, including comm
 | `npm run preview` | Serve the built site locally |
 | `npm run check` | Astro/TypeScript/content type-check |
 | `npm run validate:intelligence` | Validate the Git-backed knowledge base |
-| `npm run verify` | Knowledge-base validation + `check` + `seo:verify` |
+| `npm run validate:skills` | Validate the project Agent Skills library |
+| `npm run verify` | Skill + knowledge-base validation, `check` and `seo:verify` |
 | `npm run seo:verify` | Build, run the SEO/accessibility audit, then HTTP-check the built site |
 | `npm run audit` | Post-build link/SEO/accessibility audit |
 | `npm run check:layout` | Headless Chromium layout, overflow, tap-target and console checks |
