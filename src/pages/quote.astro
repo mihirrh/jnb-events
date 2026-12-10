@@ -4,6 +4,7 @@ import PageHero from '../components/PageHero.astro';
 import QuoteRow from '../components/QuoteRow.astro';
 import { getQuote, getSettings } from '../lib/content';
 import { calculate, formatPence, formatPercent, type QuoteItem } from '../lib/quote';
+import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
 
 const q = await getQuote();
 const settings = await getSettings();
@@ -59,6 +60,23 @@ const vatRate = formatPercent(q.vat.rate);
           <!-- 2. Line items -->
           <fieldset class="mt-16">
             <legend class="folio w-full"><b>02</b><span>Line items</span><i aria-hidden="true"></i></legend>
+
+            <div class="mt-6 border-t border-line pt-6" role="group" aria-labelledby="q-package-heading">
+              <p id="q-package-heading" class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Add a package</p>
+              <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
+                <div class="field flex-1">
+                  <label for="q-package">Package</label>
+                  <select id="q-package" aria-describedby="q-package-help">
+                    <option value="">Select a package...</option>
+                    {ACTIVE_QUOTE_PACKAGES.map((pkg) => <option value={pkg.id}>{pkg.name}</option>)}
+                  </select>
+                </div>
+                <button type="button" id="q-add-package" class="btn btn-line w-full sm:w-auto sm:shrink-0">Add package</button>
+              </div>
+              <p id="q-package-help" class="mt-2 text-sm text-muted">Adds the package and its complimentary inclusions as free rows. Enter the package price yourself.</p>
+              <p id="q-package-status" class="mt-2 min-h-[1.5em] text-sm text-muted" role="status"></p>
+            </div>
+
             <ol id="q-rows" class="mt-6 border-b border-line">
               {start.map((it, i) => <QuoteRow index={i} description={it.description} price={it.pence / 100} free={it.free} />)}
             </ol>
@@ -129,6 +147,7 @@ const vatRate = formatPercent(q.vat.rate);
 
 <script>
   import { calculate, formatDate, formatPence, formatPercent, parsePence, type QuoteItem } from '../lib/quote';
+  import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
   import serifItalicUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-italic.woff?url';
@@ -210,6 +229,25 @@ const vatRate = formatPercent(q.vat.rate);
       if (free) price.value = '';
     }
 
+    /**
+     * Adds a row using the exact same QuoteRow template as manual items, so
+     * package rows keep every existing field, label, remove button and free
+     * toggle. Prices always start blank; the caller fills only descriptions
+     * and the free state.
+     */
+    function appendRow(description: string, free: boolean): HTMLElement {
+      const fragment = template.content.cloneNode(true) as DocumentFragment;
+      const row = fragment.querySelector<HTMLElement>('[data-row]')!;
+      row.querySelector<HTMLInputElement>('[data-desc]')!.value = description;
+      const price = row.querySelector<HTMLInputElement>('[data-price]')!;
+      price.value = '';
+      price.placeholder = free ? 'Free' : '0.00';
+      price.disabled = free;
+      row.querySelector<HTMLInputElement>('[data-free]')!.checked = free;
+      rows.append(fragment);
+      return row;
+    }
+
     form.addEventListener('submit', (e) => e.preventDefault());
 
     form.addEventListener('input', (e) => {
@@ -245,6 +283,31 @@ const vatRate = formatPercent(q.vat.rate);
       renumber();
       render();
       rowEls().at(-1)!.querySelector<HTMLInputElement>('[data-desc]')!.focus();
+    });
+
+    const packageSelect = $<HTMLSelectElement>('q-package');
+    const packageStatus = $('q-package-status');
+
+    $('q-add-package').addEventListener('click', () => {
+      const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === packageSelect.value);
+      if (!pkg) {
+        packageStatus.textContent = 'Select a package first.';
+        packageSelect.focus();
+        return;
+      }
+      // One normal billable row (price deliberately blank) plus independent
+      // free rows. Cloning keeps every inclusion editable and removable.
+      const main = appendRow(pkg.name, false);
+      for (const inclusion of pkg.inclusions) appendRow(inclusion, true);
+      renumber();
+      render();
+      const count = pkg.inclusions.length;
+      packageStatus.textContent = count
+        ? `${pkg.name} added with ${count} complimentary item${count === 1 ? '' : 's'}. Enter the package price.`
+        : `${pkg.name} added. Enter the package price.`;
+      packageSelect.value = '';
+      status.textContent = '';
+      main.querySelector<HTMLInputElement>('[data-price]')!.focus();
     });
 
     async function fetchBytes(url: string): Promise<Uint8Array> {
