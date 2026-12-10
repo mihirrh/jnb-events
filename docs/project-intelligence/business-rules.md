@@ -17,14 +17,15 @@ See [security.md](security.md) and [decisions/0003-owner-only-quote-tool.md](dec
 
 ## Quotation behaviour
 
-- The owner enters the client name, event date and venue, and edits line items, prices, a percentage discount and VAT.
-- Packages are optional shortcuts, never a requirement. Adding one appends a normal billable row (price deliberately blank, because the owner decides it per quotation) plus one free, editable row per complimentary inclusion. The owner can still build a quotation entirely by hand.
-- Package definitions live in `src/data/quote-packages.ts` (code, not CMS content) and hold no prices: id, name, optional description, inclusions and an `active` flag.
+- The owner enters the client name, event date and venue, then works in the two parts of Section 02: **Packages** first, then **Individual items** below it.
+- Packages are optional shortcuts, never a requirement. Adding one creates its own card in the Packages section with a deliberately blank price (the owner decides it per quotation), the package name and its complimentary inclusions grouped underneath. Inclusions are editable and removable, removed ones can be restored, and removing a package removes its card and inclusions together. The owner can still build a quotation entirely by hand.
+- The Individual items section holds the six `quote.yaml` defaults and every manually added service. Packages never appear there, and manual items never appear in a package card.
+- Package definitions live in `src/data/quote-packages.ts` (code, not CMS content) and hold no prices: id, name, optional description, inclusions and an `active` flag. Editing a quotation never changes those definitions.
+- Package state and individual-item state are read separately and combined for one quotation total: a package contributes its typed price once, its complimentary inclusions contribute £0, and free individual items contribute £0.
 - All money maths uses whole pence; `src/lib/quote.ts` is the single source of truth.
 - The PDF is generated in the browser with PDFKit and is never uploaded or stored.
 - Starting items, discount/VAT defaults and PDF wording are CMS-editable in `src/content/pages/quote.yaml`.
-- The PDF is a branded A4 document with a Cover, About us and Important Notice page around the itemised Event Details. Long quotations continue onto extra pages.
-- Packages are printed as one visual block: the package name and its manually entered price, then its complimentary inclusions on a warm cream panel with gold ticks and an INCLUDED label. The block is recognised from explicit row metadata (`QuoteItem.group`), never by matching descriptions.
+- The PDF is a branded A4 document with a Cover, About us and Important Notice page around the Event Details. Long quotations continue onto extra pages. Event Details is split into a **Package details** section (each package as one block: name and price, then its inclusions on a warm cream panel with gold ticks and INCLUDED labels) and an **Additional items** section (ordinary itemised rows). The split comes from explicit `QuoteItem.group` metadata, never from matching descriptions.
 
 Do not change the pence maths, the cookie contract or the password gate without explicit owner authorisation.
 

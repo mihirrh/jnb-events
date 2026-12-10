@@ -66,7 +66,8 @@ Two functions run at the edge:
 - `content.ts` — collection querying and helpers.
 - `schema.ts` — JSON-LD builders (LocalBusiness, WebSite, Service, FAQPage, BreadcrumbList, ImageGallery, ItemList, AboutPage, ContactPage).
 - `quote.ts` — pence-based quotation maths (single source of truth) and the optional `QuoteItem.group` metadata that marks package rows.
-- `quote-pdf.ts` — client-side PDFKit document builder; groups package rows into their own panels via `quoteBlocks()`.
+- `quote-pdf.ts` — client-side PDFKit document builder; prints a Package details section (each package as a grouped panel via `quoteBlocks()`) followed by an Additional items section.
+- `../components/QuotePackage.astro` — the package card template the quote builder clones for each selected package (name, manual price, grouped inclusions, restore and remove controls).
 - `../data/quote-packages.ts` — price-free package presets (main item name plus complimentary inclusions) for the quote builder.
 - `categories.ts` — `PROJECT_CATEGORIES`, kept in sync with `.pages.yml`.
 - `nav.ts` — primary navigation.
@@ -95,10 +96,11 @@ Key UI components include `SEO.astro`, `BaseLayout.astro`, `Header.astro`, `Foot
 ### Quotation
 
 1. The owner signs in to `/quote/` through the Cloudflare password gate.
-2. The page loads CMS-configured defaults and starting line items.
-3. All edits and totals are calculated in the browser using whole pence.
-4. Downloading the PDF lazily imports PDFKit and paints a branded A4 document: cover, about us, itemised details (package rows drawn as grouped panels) and the important notice.
-5. Nothing is uploaded or stored; the PDF is generated locally in the browser.
+2. The page loads CMS-configured defaults and the six starting individual items.
+3. Section 02 is split in the page: a **Packages** section (dropdown, Add package, one card per selected package with a manual price and its inclusions) above an **Individual items** section (the defaults, manual services, Add line item). `readPackages()` and `readIndividuals()` read the two collections separately; `readItems()` concatenates them for the one combined calculation.
+4. All edits and totals are calculated in the browser using whole pence.
+5. Downloading the PDF lazily imports PDFKit and paints a branded A4 document: cover, about us, Event Details (a Package details section drawn as grouped panels, then an Additional items section) and the important notice.
+6. Nothing is uploaded or stored; the PDF is generated locally in the browser.
 
 ### Instagram (optional)
 

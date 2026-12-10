@@ -2,6 +2,16 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Quote builder: separate Packages and Individual items
+
+- Section 02 is now two sections: **Packages** (dropdown, Add package, one card per selected package) above **Individual items** (the six `quote.yaml` defaults, manual services such as travel, Add line item).
+- Added `src/components/QuotePackage.astro`, a card template cloned per package: package name, a blank manual price, the inclusions grouped underneath with the shared `QuoteRow` fields, a Restore removed inclusions control and a Remove package button. The six defaults and manual rows are unchanged and stay in the Individual items list.
+- State is read separately: `readPackages()` returns each card's main item plus its inclusions with explicit `QuoteItem.group` metadata, `readIndividuals()` returns the existing rows, and `readItems()` concatenates both for the single pence-based `calculate()` used by the summary and the PDF. Complimentary inclusions and free items contribute £0; discount, then VAT, are unchanged.
+- Adding a package only appends a card to the Packages section, removing one removes its card and inclusions together, and editing/removing individual items never touches packages. Preset definitions in `src/data/quote-packages.ts` are cloned, never mutated.
+- The PDF Event Details page now prints a **Package details** section (grouped package panels as before) followed by an **Additional items** section, with guarded section markers and a repeated "— continued" label when a section spans pages. An individual-only quotation keeps its four pages and labels the list `Items`.
+- Extended `scripts/check-quote.mjs` for the new structure: six defaults under Individual items, Packages above them, package additions not touching the individual list, grouped inclusions, multiple independent packages, editable price/descriptions, remove/restore, package/individual independence both ways, one combined subtotal with discount and VAT, preset immutability, PDF page counts and phone width.
+- Updated `business-rules.md`, `architecture.md`, `README.md` and the work log.
+
 ## 2026-12-10 — Quote PDF package presentation
 
 - Package rows now carry explicit `QuoteItem.group` metadata (`packageId`, `groupId`, `role`), written by the builder into the row dataset and read back by `readItems()`. Nothing is matched on descriptions.

@@ -35,7 +35,7 @@ npm run dev        # http://localhost:4321
 | `npm run verify` | Skill + knowledge-base validation, `check` and `seo:verify` in one go (safe for CI; uses only a local HTTP server) |
 | `npm run check:layout` | After a build: opens every page in headless Chromium at 390 / 768 / 1024 / 1440 px and reports failed or hidden images, horizontal overflow, small tap targets, console errors and page height. Add `--shots` to save screenshots to `.scratch/shots/`, `--page=/about/` or `--vp=mobile` to narrow it. One-time setup: `npx playwright install chromium`. |
 | `npm run check:fallbacks` | After a build: renders every page with JavaScript off and with reduced motion, and fails if any image or text is hidden. Same Playwright setup as `check:layout`. |
-| `npm run check:quote` | After a build: drives the quote builder in headless Chromium (totals, discount and VAT switches, add/remove, package presets and their free inclusions, real PDF downloads checked for page count) on a phone and a desktop viewport. |
+| `npm run check:quote` | After a build: drives the quote builder in headless Chromium (the separate Packages and Individual items sections, package cards and inclusions, totals, discount and VAT switches, add/remove/restore, real PDF downloads checked for page count) on a phone and a desktop viewport. |
 | `npm run indexnow` | Submits every sitemap URL to IndexNow (Bing, DuckDuckGo, Yandex, Seznam). Use `-- --dry-run` first to inspect the payload. The host comes from `site.config.mjs`. |
 | `npm run images:generate` | Re-creates the placeholder images (not needed once real photos are in) |
 
@@ -153,10 +153,10 @@ Uploaded images go to `src/assets/media/` (subfolder per type: `hero`, `gallery`
 The owner-only quote builder lives at `/quote/`. It is not linked from the menu, not in the sitemap, marked `noindex` and behind a password (see below). Bookmark it on the phone you use for meetings.
 
 1. Type the client name, event date and venue.
-2. Edit the line items (description and price). Tick **Free** to print FREE instead of a price. **Add line item** and **Remove** change the list.
-3. Optional: pick a package under **Add a package** and press **Add package**. It adds the package as a normal row with a blank price (you type the price) plus its complimentary inclusions as free rows. You can add the same package again, mix several packages, and edit or remove any of the rows afterwards. Packages are defined in `src/data/quote-packages.ts` and never carry a price.
+2. Work through the two parts of Section 02. **Packages** comes first: pick one under **Add a package** and press **Add package**. It appears as its own card with a blank price you fill in and its complimentary inclusions grouped underneath; edit an inclusion, remove one (then **Restore removed inclusions** to bring it back), or **Remove package** to delete the card and its inclusions together. Packages are defined in `src/data/quote-packages.ts` and never carry a price.
+3. **Individual items** sits below: edit the six default descriptions and prices, tick **Free** to print FREE, and use **Add line item** / **Remove** for anything else (travel, extra charges). These never mix with packages.
 4. Switch the discount on or off and set its percentage; switch VAT (20%) on or off. The summary updates instantly: Subtotal, then discount, then VAT, then Final total. VAT is worked out on the price after discount.
-5. Press **Download PDF**. The quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages. A package prints as one block: its name and price, then the complimentary inclusions on a cream panel with gold ticks and an INCLUDED label.
+5. Press **Download PDF**. The quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages. Event Details is split into **Package details** (each package as one block: name and price, then the complimentary inclusions on a cream panel with gold ticks and an INCLUDED label) and **Additional items**.
 
 **Password.** `/quote/` is protected by a sign-in page that runs on Cloudflare (`functions/quote/[[path]].ts`), so the builder is never sent to anyone who has not entered the password. The password is **not** in this repository. To set or change it:
 
