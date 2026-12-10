@@ -50,6 +50,7 @@ declare module 'pdfkit' {
     rotate(angle: number, options?: { origin?: [number, number] }): this;
     transform(a: number, b: number, c: number, d: number, e: number, f: number): this;
     rect(x: number, y: number, w: number, h: number): this;
+    roundedRect(x: number, y: number, w: number, h: number, r?: number): this;
     circle(x: number, y: number, r: number): this;
     moveTo(x: number, y: number): this;
     lineTo(x: number, y: number): this;

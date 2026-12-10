@@ -135,7 +135,7 @@ const vatRate = formatPercent(q.vat.rate);
             </div>
             <button type="button" id="q-download" class="btn btn-ink mt-8 w-full">Download PDF</button>
             <p id="q-status" class="mt-4 min-h-[1.5em] text-sm text-cream/80" role="status"></p>
-            <p class="mt-2 text-sm text-cream/65">The four-page PDF is made in this browser. Nothing is uploaded or saved.</p>
+            <p class="mt-2 text-sm text-cream/65">The PDF is made in this browser. Nothing is uploaded or saved.</p>
           </div>
         </aside>
       </form>
@@ -146,7 +146,7 @@ const vatRate = formatPercent(q.vat.rate);
 </BaseLayout>
 
 <script>
-  import { calculate, formatDate, formatPence, formatPercent, parsePence, type QuoteItem } from '../lib/quote';
+  import { calculate, formatDate, formatPence, formatPercent, parsePence, type QuoteItem, type QuoteItemGroup } from '../lib/quote';
   import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
@@ -171,11 +171,19 @@ const vatRate = formatPercent(q.vat.rate);
     const rowEls = () => [...rows.querySelectorAll<HTMLElement>('[data-row]')];
 
     function readItems(): QuoteItem[] {
-      return rowEls().map((r) => ({
-        description: r.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
-        pence: parsePence(r.querySelector<HTMLInputElement>('[data-price]')!.value),
-        free: r.querySelector<HTMLInputElement>('[data-free]')!.checked,
-      }));
+      return rowEls().map((r) => {
+        const { groupId, packageId, role } = r.dataset;
+        const group: QuoteItemGroup | undefined =
+          groupId && (role === 'main' || role === 'inclusion')
+            ? { packageId: packageId ?? '', groupId, role }
+            : undefined;
+        return {
+          description: r.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
+          pence: parsePence(r.querySelector<HTMLInputElement>('[data-price]')!.value),
+          free: r.querySelector<HTMLInputElement>('[data-free]')!.checked,
+          ...(group ? { group } : {}),
+        };
+      });
     }
 
     function readSwitches() {
@@ -233,9 +241,10 @@ const vatRate = formatPercent(q.vat.rate);
      * Adds a row using the exact same QuoteRow template as manual items, so
      * package rows keep every existing field, label, remove button and free
      * toggle. Prices always start blank; the caller fills only descriptions
-     * and the free state.
+     * and the free state. `group` is written to the row's dataset so the PDF
+     * can lay packages out as groups from explicit metadata, never by text.
      */
-    function appendRow(description: string, free: boolean): HTMLElement {
+    function appendRow(description: string, free: boolean, group?: QuoteItemGroup): HTMLElement {
       const fragment = template.content.cloneNode(true) as DocumentFragment;
       const row = fragment.querySelector<HTMLElement>('[data-row]')!;
       row.querySelector<HTMLInputElement>('[data-desc]')!.value = description;
@@ -244,6 +253,11 @@ const vatRate = formatPercent(q.vat.rate);
       price.placeholder = free ? 'Free' : '0.00';
       price.disabled = free;
       row.querySelector<HTMLInputElement>('[data-free]')!.checked = free;
+      if (group) {
+        row.dataset.packageId = group.packageId;
+        row.dataset.groupId = group.groupId;
+        row.dataset.role = group.role;
+      }
       rows.append(fragment);
       return row;
     }
@@ -287,6 +301,7 @@ const vatRate = formatPercent(q.vat.rate);
 
     const packageSelect = $<HTMLSelectElement>('q-package');
     const packageStatus = $('q-package-status');
+    let packageCount = 0;
 
     $('q-add-package').addEventListener('click', () => {
       const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === packageSelect.value);
@@ -296,9 +311,13 @@ const vatRate = formatPercent(q.vat.rate);
         return;
       }
       // One normal billable row (price deliberately blank) plus independent
-      // free rows. Cloning keeps every inclusion editable and removable.
-      const main = appendRow(pkg.name, false);
-      for (const inclusion of pkg.inclusions) appendRow(inclusion, true);
+      // free rows. Cloning keeps every inclusion editable and removable. The
+      // group metadata is what tells the PDF these rows belong together.
+      packageCount += 1;
+      const groupId = `pkg-${packageCount}`;
+      const group = (role: QuoteItemGroup['role']): QuoteItemGroup => ({ packageId: pkg.id, groupId, role });
+      const main = appendRow(pkg.name, false, group('main'));
+      for (const inclusion of pkg.inclusions) appendRow(inclusion, true, group('inclusion'));
       renumber();
       render();
       const count = pkg.inclusions.length;

@@ -3,11 +3,26 @@
  * All money is held as whole pence so totals never pick up floating-point drift.
  */
 
+/**
+ * Links a row to a package preset chosen in the builder. The UI sets this explicitly when it clones
+ * a package into rows; nothing downstream ever infers package membership by matching descriptions.
+ */
+export interface QuoteItemGroup {
+  /** Preset id from `src/data/quote-packages.ts`, e.g. `six-pillar-mandap`. */
+  packageId: string;
+  /** Instance id, so the same preset can appear in one quotation more than once. */
+  groupId: string;
+  /** `main` is the billable package row; `inclusion` is one of its complimentary rows. */
+  role: 'main' | 'inclusion';
+}
+
 export interface QuoteItem {
   description: string;
   /** Price in pence. Ignored (treated as 0) when `free`. */
   pence: number;
   free: boolean;
+  /** Present only on rows created from a package preset. */
+  group?: QuoteItemGroup;
 }
 
 export interface QuoteSwitches {
