@@ -288,9 +288,17 @@ function quote(doc: PDFDocument, d: QuotePdfData): number {
       doc.text(line, M, 156, { width: CW + 40, align: 'center', lineBreak: false });
     }
     hairline(doc, W / 2 - 24, 184, W / 2 + 24, C.gold, 0.7);
-    folio(doc, d.wording.packageLabel, M, 212, CW);
     footer(doc, page);
-    return 240;
+    return 226;
+  };
+
+  /**
+   * "LABEL —————" section marker. Packages and individual items are printed as two labelled sections so the
+   * client can tell a package (with its price and what it includes) from a plain additional service.
+   */
+  const section = (label: string, top: number) => {
+    folio(doc, label, M, top, CW);
+    return top + 24;
   };
 
   let y = header(false);
@@ -303,25 +311,52 @@ function quote(doc: PDFDocument, d: QuotePdfData): number {
     },
   };
 
-  for (const block of quoteBlocks(d.items)) {
-    if (block.kind === 'package') {
-      if (y > 244) y += 10; // a little air before a package, never at the top of a page
+  const blocks = quoteBlocks(d.items);
+  const packageBlocks = blocks.filter((block): block is Extract<QuoteBlock, { kind: 'package' }> => block.kind === 'package');
+  const itemBlocks = blocks.filter((block): block is Extract<QuoteBlock, { kind: 'item' }> => block.kind === 'item');
+
+  if (packageBlocks.length) {
+    // Keep the section marker with the first package's heading and its first inclusion.
+    if (y + 24 + 92 > limit) y = flow.nextPage();
+    y = section(d.wording.packageLabel, y) + 8;
+    packageBlocks.forEach((block, i) => {
+      if (i > 0) y += 12; // air between packages, never leading at the top of a section
       y = packageBlock(doc, block, y, flow);
-      continue;
+    });
+  }
+
+  if (itemBlocks.length) {
+    const label = packageBlocks.length ? 'Additional items' : 'Items';
+    if (packageBlocks.length) y += 8;
+    // Start the section on a fresh page rather than leaving a lone item under the marker. A section that
+    // does continue repeats its label at the top so later pages still read as intended.
+    if (y + 24 + 102 > limit) y = flow.nextPage();
+    y = section(label, y);
+
+    let onPage = 0;
+    for (const block of itemBlocks) {
+      const item = block.item;
+      const text = clean(item.description) || 'Untitled item';
+      font(doc, F.sans, 10.5, C.ink);
+      const h = Math.max(doc.heightOfString(text, { width: CW - priceW - 16, lineGap: 3 }), 14);
+      if (y + h + 24 > limit) {
+        y = flow.nextPage();
+        if (onPage > 0) {
+          caps(doc, `${label} \u2014 continued`, M, y, { size: 7.5, color: C.goldDeep, spacing: 2.2, width: CW });
+          y += 22;
+        }
+        onPage = 0;
+      }
+      para(doc, text, M, y + 10, { f: F.sans, size: 10.5, color: C.ink, width: CW - priceW - 16, lineGap: 3 });
+      if (item.free) caps(doc, 'Free', M + CW - priceW, y + 12, { size: 8.5, color: C.goldDeep, spacing: 2, align: 'right', width: priceW });
+      else {
+        font(doc, F.sansBold, 10.5, C.ink);
+        doc.text(formatPence(item.pence), M + CW - priceW, y + 10, { width: priceW, align: 'right', lineBreak: false });
+      }
+      y += h + 20;
+      hairline(doc, M, y, M + CW, C.line);
+      onPage += 1;
     }
-    const item = block.item;
-    const text = clean(item.description) || 'Untitled item';
-    font(doc, F.sans, 10.5, C.ink);
-    const h = Math.max(doc.heightOfString(text, { width: CW - priceW - 16, lineGap: 3 }), 14);
-    if (y + h + 24 > limit) y = flow.nextPage();
-    para(doc, text, M, y + 10, { f: F.sans, size: 10.5, color: C.ink, width: CW - priceW - 16, lineGap: 3 });
-    if (item.free) caps(doc, 'Free', M + CW - priceW, y + 12, { size: 8.5, color: C.goldDeep, spacing: 2, align: 'right', width: priceW });
-    else {
-      font(doc, F.sansBold, 10.5, C.ink);
-      doc.text(formatPence(item.pence), M + CW - priceW, y + 10, { width: priceW, align: 'right', lineBreak: false });
-    }
-    y += h + 20;
-    hairline(doc, M, y, M + CW, C.line);
   }
 
   // Totals block (kept together; moves to a new page if it would not fit)
