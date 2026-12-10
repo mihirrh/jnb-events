@@ -2,6 +2,14 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Extra inclusions inside a package
+
+- Every package card now has **Add inclusion**, which appends a blank inclusion row using the same `QuoteRow` fields as the preset inclusions. It defaults to free (price disabled) and can be described, priced, marked chargeable or removed like any other inclusion.
+- Extra inclusions live in `[data-inclusions]` inside the card, so they stay in the Packages section, count once in the combined subtotal, print inside the package panel and never touch the individual items list.
+- Removed extras join the card's restore list, so **Restore removed inclusions** brings them back with their description, price and Free state intact.
+- Extended `scripts/check-quote.mjs`: add an inclusion to a package with no presets, blank/free defaults, no effect on individual items, free and charged totals, PDF download, removal and restore.
+- Updated `business-rules.md`, `README.md`, the on-page help text and the work log.
+
 ## 2026-12-10 — Quote builder: separate Packages and Individual items
 
 - Section 02 is now two sections: **Packages** (dropdown, Add package, one card per selected package) above **Individual items** (the six `quote.yaml` defaults, manual services such as travel, Add line item).
