@@ -25,10 +25,10 @@
     "check:quote": "node scripts/check-quote.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "^5.3.0",
-    "@fontsource-variable/instrument-sans": "^5.3.0",
-    "@fontsource/bodoni-moda": "^5.3.0",
-    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/bodoni-moda": "^5.3.1",
+    "@fontsource/instrument-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
     "pdfkit": "^0.21.0",
