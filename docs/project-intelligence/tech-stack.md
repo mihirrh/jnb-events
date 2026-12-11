@@ -6,7 +6,7 @@ All versions below were verified against `package.json`, `astro.config.mjs`, `wr
 
 | Area | Technology | Verified detail |
 | --- | --- | --- |
-| Framework | Astro | `^7.4.13` |
+| Framework | Astro | `^7.5.0` |
 | Rendering | Static site generation | `output: 'static'`, no adapter, no SSR |
 | Language | TypeScript | `^6.0.3`; checked with `astro check` |
 | Styling | Tailwind CSS 4 | `^4.3.5` through `@tailwindcss/vite`, plus design-token CSS in `src/styles/global.css` |

@@ -2,6 +2,13 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-11 — Astro 7.5.0
+
+- Upgraded `astro` from `7.4.14` to `7.5.0` with **npm** (`npm install astro@7.5.0`), because the repository is npm-managed (`package-lock.json`, CI runs `npm ci`). `package-lock.json` was regenerated and the Astro compiler, shiki and rolldown dependency chain moved with it; nothing outside Astro's tree changed.
+- Why not `npx @astrojs/upgrade`: on this machine the upgrade tool detected pnpm (its `install-metadata` strategy) and ran `pnpm add astro@7.5.0`, which failed inside the tool. The project has no `pnpm-lock.yaml` and CI expects npm, so installing with pnpm would create the wrong lockfile. Use `npm install astro@x.y.z` for dependency upgrades here.
+- Verified with a clean `npm ci` (node_modules rebuilt from the new lockfile), then `astro check`, `astro build` (47 pages), `audit-dist`, `seo-verify`, `check:quote` and `check:fallbacks`. `check:layout` still reports only the pre-existing page-height budgets, with no failed images, overflow, tap-target or console errors.
+- `tech-stack.md` now records the Astro version.
+
 ## 2026-12-10 — Editable package titles
 
 - The package name inside a card is now an editable **Package title** field, so the owner can label it for the quotation (for example "6 Pillar Mandap with white flowers") without adding a new preset.
