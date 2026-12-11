@@ -65,7 +65,7 @@ Two functions run at the edge:
 
 - `content.ts` — collection querying and helpers.
 - `schema.ts` — JSON-LD builders (LocalBusiness, WebSite, Service, FAQPage, BreadcrumbList, ImageGallery, ItemList, AboutPage, ContactPage).
-- `quote.ts` — pence-based quotation maths (single source of truth) and the optional `QuoteItem.group` metadata that marks package rows.
+- `quote.ts` — pence-based quotation maths (single source of truth), strict GBP price parsing (`priceInputError`/`parsePence`: at most two decimal places, no rounding — invalid input is rejected before it can reach totals or the PDF), and the optional `QuoteItem.group` metadata that marks package rows.
 - `quote-pdf.ts` — client-side PDFKit document builder; prints a Package details section (each package as a grouped panel via `quoteBlocks()`) followed by an Additional items section.
 - `../components/QuotePackage.astro` — the package card template the quote builder clones for each selected package (name, manual price, grouped inclusions, restore and remove controls).
 - `../data/quote-packages.ts` — price-free package presets (main item name plus complimentary inclusions) for the quote builder.

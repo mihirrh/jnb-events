@@ -32,6 +32,15 @@ A concise record of significant changes. This is not a copy of the Git history; 
 - Verified against a local mock endpoint (429-then-202 retry recovery, 403 visible failure, payload/filter/dedupe assertions), a temporary one-file commit proving changed-mode selects exactly that service page + index, local HTTP 200 + exact body for the key file, and the existing build/audit/SEO gates. Acceptance by IndexNow is treated as a discovery request only, never as proof of indexing.
 - Updated `seo/indexing.md`, `README.md`, `MASTER_PROMPT.md` and the work log.
 
+## 2026-12-11 — Quote builder: strict GBP price validation, discount off by default
+
+- Typed prices previously went through `parseFloat` + `Math.round`, so `0.0002` silently became £0.00 and `12.345` became £12.35. `src/lib/quote.ts` now exports `priceInputError` (a human message or `null`) and a strict `parsePence` that returns `null` for anything invalid and builds pence digit-by-digit from the typed text — no floating-point rounding anywhere. Accepted: whole pounds, one or two decimal places, `0`, `0.01`, an optional £ sign and thousand separators. Rejected: more than two decimal places, negatives, letters, exponents and malformed numbers. `calculate()` throws on non-integer/negative pence instead of clamping.
+- The builder validates every monetary field on each keystroke — default and added individual items, package prices, charged inclusions (free/disabled rows are skipped) and the discount percentage — using the same fields and styling, now with `maxlength="12"`, `aria-invalid`, an `aria-describedby` error line under the field, and the typed text left untouched on blur. Valid values still format to two decimals on blur.
+- While anything is invalid the summary shows dashes rather than a silently-zeroed total, the Download PDF button is disabled, and the click handler re-validates and focuses the first bad field, so no PDF can be built from invalid money. Removed inclusions now restore their raw typed text and are re-validated, instead of a parsed amount.
+- The discount switch now starts unticked (`quote.yaml` `discount.enabled: false`); calculation order is unchanged (subtotal → discount → VAT).
+- Extended `scripts/check-quote.mjs` with a validation block (precision, negative, letters, malformed, one penny, blur formatting, Free interaction, package price, charged inclusion, discount percentage, PDF recovery), updated the totals that assumed a default-on discount, and verified `astro check`, `astro build` (47 pages) and `check:quote`.
+- Updated `business-rules.md`, `README.md` and the work log.
+
 ## 2026-12-11 — Astro 7.5.0
 
 - Upgraded `astro` from `7.4.14` to `7.5.0` with **npm** (`npm install astro@7.5.0`), because the repository is npm-managed (`package-lock.json`, CI runs `npm ci`). `package-lock.json` was regenerated and the Astro compiler, shiki and rolldown dependency chain moved with it; nothing outside Astro's tree changed.
