@@ -113,7 +113,8 @@ const vatRate = formatPercent(q.vat.rate);
                 </label>
                 <div class="field mt-3">
                   <label for="q-discount-pct">Discount percentage (%)</label>
-                  <input id="q-discount-pct" type="number" min="0" max="100" step="0.5" inputmode="decimal" value={q.discount.percent} disabled={!q.discount.enabled} />
+                  <input id="q-discount-pct" type="number" min="0" max="100" step="0.5" inputmode="decimal" aria-describedby="q-discount-error" value={q.discount.percent} disabled={!q.discount.enabled} />
+                  <p id="q-discount-error" class="field-error" data-discount-error hidden></p>
                 </div>
               </div>
               <div class="border-t border-line pt-5">
@@ -165,7 +166,7 @@ const vatRate = formatPercent(q.vat.rate);
 </BaseLayout>
 
 <script>
-  import { calculate, formatDate, formatPence, formatPercent, parsePence, type QuoteItem } from '../lib/quote';
+  import { calculate, formatDate, formatPence, formatPercent, parsePence, priceInputError, type QuoteItem } from '../lib/quote';
   import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
@@ -195,6 +196,14 @@ const vatRate = formatPercent(q.vat.rate);
 
     const rowEls = () => [...rows.querySelectorAll<HTMLElement>('[data-row]')];
     const cardEls = () => [...packageList.querySelectorAll<HTMLElement>('[data-package]')];
+    let generating = false;
+
+    /**
+     * Pence for a price input. Invalid text yields `null` from parsePence; the 0 here is only a placeholder
+     * that can never reach a displayed total or the PDF, because render() and the download handler both
+     * refuse to proceed while invalidFields() is non-empty.
+     */
+    const penceOf = (input: HTMLInputElement) => parsePence(input.value) ?? 0;
 
     /**
      * Package rows: one billable item per selected package (the owner types the price) followed by its
@@ -207,13 +216,13 @@ const vatRate = formatPercent(q.vat.rate);
         const title = card.querySelector<HTMLInputElement>('[data-package-name]')?.value.trim() || card.dataset.presetName || 'Package';
         const main: QuoteItem = {
           description: title,
-          pence: parsePence(card.querySelector<HTMLInputElement>('[data-package-price]')!.value),
+          pence: penceOf(card.querySelector<HTMLInputElement>('[data-package-price]')!),
           free: false,
           group: { packageId, groupId, role: 'main' },
         };
         const inclusions: QuoteItem[] = [...card.querySelectorAll<HTMLElement>('[data-inclusion]')].map((row) => ({
           description: row.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
-          pence: parsePence(row.querySelector<HTMLInputElement>('[data-price]')!.value),
+          pence: penceOf(row.querySelector<HTMLInputElement>('[data-price]')!),
           free: row.querySelector<HTMLInputElement>('[data-free]')!.checked,
           group: { packageId, groupId, role: 'inclusion' },
         }));
@@ -225,7 +234,7 @@ const vatRate = formatPercent(q.vat.rate);
     function readIndividuals(): QuoteItem[] {
       return rowEls().map((r) => ({
         description: r.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
-        pence: parsePence(r.querySelector<HTMLInputElement>('[data-price]')!.value),
+        pence: penceOf(r.querySelector<HTMLInputElement>('[data-price]')!),
         free: r.querySelector<HTMLInputElement>('[data-free]')!.checked,
       }));
     }
@@ -245,7 +254,67 @@ const vatRate = formatPercent(q.vat.rate);
       };
     }
 
+    /** Shows (or clears) the explanation under a field and flags it for assistive technology. */
+    function setFieldError(input: HTMLInputElement, message: string | null) {
+      const err = input.closest('.field')?.querySelector<HTMLElement>('.field-error');
+      if (!err) return;
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+        err.textContent = message;
+        err.hidden = false;
+      } else {
+        input.removeAttribute('aria-invalid');
+        err.textContent = '';
+        err.hidden = true;
+      }
+    }
+
+    function validatePrice(input: HTMLInputElement): boolean {
+      if (input.disabled) { setFieldError(input, null); return true; }
+      const message = priceInputError(input.value);
+      setFieldError(input, message);
+      return !message;
+    }
+
+    function validateDiscountPct(): boolean {
+      if (!discountOn.checked) { setFieldError(discountPct, null); return true; }
+      const raw = discountPct.value.trim();
+      const n = Number.parseFloat(raw);
+      const message = raw === '' || !Number.isFinite(n)
+        ? 'Enter a discount percentage between 0 and 100.'
+        : n < 0 || n > 100
+          ? 'The discount percentage must be between 0 and 100.'
+          : null;
+      setFieldError(discountPct, message);
+      return !message;
+    }
+
+    /** Every monetary field that currently fails validation, in document order. Empty means quotations may proceed. */
+    function invalidFields(): HTMLInputElement[] {
+      const fields = [...rows.querySelectorAll<HTMLInputElement>('[data-price]'), ...packageList.querySelectorAll<HTMLInputElement>('[data-price], [data-package-price]')];
+      const prices = fields.filter((i) => !validatePrice(i));
+      return validateDiscountPct() ? prices : [...prices, discountPct];
+    }
+
     function render() {
+      empty.hidden = rowEls().length > 0;
+      packageEmpty.hidden = cardEls().length > 0;
+
+      // Invalid money never enters a total: show dashes (not a silently-zeroed figure) until it is fixed.
+      if (invalidFields().length > 0) {
+        $('q-subtotal').textContent = '\u2014';
+        $('q-vat').textContent = '\u2014';
+        $('q-total').textContent = '\u2014';
+        $('q-discount-row').hidden = true;
+        $('q-vat-row').hidden = !vatOn.checked;
+        $('q-vat-note').hidden = !vatOn.checked;
+        button.disabled = true;
+        status.textContent = 'Please correct the highlighted price(s) \u2014 totals and the PDF stay paused until then.';
+        return;
+      }
+      button.disabled = generating;
+      if (status.textContent.startsWith('Please correct')) status.textContent = '';
+
       const sw = readSwitches();
       const t = calculate(readItems(), sw);
       $('q-subtotal').textContent = formatPence(t.subtotal);
@@ -257,8 +326,6 @@ const vatRate = formatPercent(q.vat.rate);
       $('q-vat-note').hidden = !sw.vatEnabled;
       $('q-vat').textContent = formatPence(t.vat);
       $('q-total').textContent = formatPence(t.total);
-      empty.hidden = rowEls().length > 0;
-      packageEmpty.hidden = cardEls().length > 0;
     }
 
     /** Keeps ids, label links and screen-reader labels in step with the visible order after add/remove. */
@@ -269,6 +336,9 @@ const vatRate = formatPercent(q.vat.rate);
         const price = r.querySelector<HTMLInputElement>('[data-price]')!;
         desc.id = `q-desc-${n}`;
         price.id = `q-price-${n}`;
+        const priceError = r.querySelector<HTMLElement>('[data-price-error]')!;
+        priceError.id = `${price.id}-error`;
+        price.setAttribute('aria-describedby', priceError.id);
         const labelDesc = r.querySelector<HTMLLabelElement>('[data-label="desc"]')!;
         labelDesc.htmlFor = desc.id;
         labelDesc.textContent = `Item ${n}`;
@@ -284,6 +354,9 @@ const vatRate = formatPercent(q.vat.rate);
       cardEls().forEach((card, c) => {
         const priceInput = card.querySelector<HTMLInputElement>('[data-package-price]')!;
         priceInput.id = `q-pkg-${c + 1}-price`;
+        const packagePriceError = card.querySelector<HTMLElement>('[data-package-price-error]')!;
+        packagePriceError.id = `${priceInput.id}-error`;
+        priceInput.setAttribute('aria-describedby', packagePriceError.id);
         const priceLabel = card.querySelector<HTMLLabelElement>('[data-label="package-price"]')!;
         priceLabel.htmlFor = priceInput.id;
         const name = card.querySelector<HTMLInputElement>('[data-package-name]')!;
@@ -297,6 +370,9 @@ const vatRate = formatPercent(q.vat.rate);
           const price = row.querySelector<HTMLInputElement>('[data-price]')!;
           desc.id = `q-pkg-${c + 1}-inc-${n}-desc`;
           price.id = `q-pkg-${c + 1}-inc-${n}-price`;
+          const inclusionPriceError = row.querySelector<HTMLElement>('[data-price-error]')!;
+          inclusionPriceError.id = `${price.id}-error`;
+          price.setAttribute('aria-describedby', inclusionPriceError.id);
           const labelDesc = row.querySelector<HTMLLabelElement>('[data-label="desc"]')!;
           labelDesc.htmlFor = desc.id;
           labelDesc.textContent = `Included item ${n}`;
@@ -318,9 +394,10 @@ const vatRate = formatPercent(q.vat.rate);
 
     /**
      * Clones the shared QuoteRow into a package card, so an inclusion has exactly the same description,
-     * price, Free and Remove behaviour as an individual item. Prices start blank unless one is passed in.
+     * price, Free and Remove behaviour as an individual item. Prices start blank; a restored inclusion's
+     * previously typed text is written back by the restore handler and re-validated like any other input.
      */
-    function appendInclusion(card: HTMLElement, description: string, free: boolean, pence = 0): HTMLElement {
+    function appendInclusion(card: HTMLElement, description: string, free: boolean): HTMLElement {
       const fragment = template.content.cloneNode(true) as DocumentFragment;
       const row = fragment.querySelector<HTMLElement>('[data-row]')!;
       row.dataset.inclusion = '';
@@ -329,7 +406,7 @@ const vatRate = formatPercent(q.vat.rate);
       // An inclusion added by hand starts with a helpful prompt instead of an empty-looking box.
       if (!description) desc.placeholder = 'Describe the inclusion';
       const price = row.querySelector<HTMLInputElement>('[data-price]')!;
-      price.value = free ? '' : (pence / 100).toFixed(2);
+      price.value = '';
       price.placeholder = free ? 'Free' : '0.00';
       price.disabled = free;
       row.querySelector<HTMLInputElement>('[data-free]')!.checked = free;
@@ -338,7 +415,7 @@ const vatRate = formatPercent(q.vat.rate);
     }
 
     // Inclusions removed from a package are remembered so they can be restored exactly as they were.
-    const removedInclusions = new WeakMap<HTMLElement, { description: string; free: boolean; pence: number }[]>();
+    const removedInclusions = new WeakMap<HTMLElement, { description: string; free: boolean; priceText: string }[]>();
 
     function syncCard(card: HTMLElement) {
       const restore = card.querySelector<HTMLButtonElement>('[data-restore]')!;
@@ -378,11 +455,14 @@ const vatRate = formatPercent(q.vat.rate);
       render();
     });
 
-    // Tidy a typed price when the field is left ("1250" -> "1250.00").
+    // Tidy a valid typed price when the field is left ("1250" -> "1250.00"). Invalid text is left exactly
+    // as typed — never rounded, truncated or cleared — with its explanation showing underneath.
     form.addEventListener('focusout', (e) => {
       const t = e.target as HTMLInputElement;
       if (!t.matches?.('[data-price], [data-package-price]') || t.disabled) return;
-      if (t.value.trim()) t.value = (parsePence(t.value) / 100).toFixed(2);
+      const pence = parsePence(t.value);
+      if (pence !== null && t.value.trim()) t.value = (pence / 100).toFixed(2);
+      validatePrice(t);
     });
 
     form.addEventListener('click', (e) => {
@@ -391,7 +471,10 @@ const vatRate = formatPercent(q.vat.rate);
       const restore = target.closest<HTMLButtonElement>('[data-restore]');
       if (restore) {
         const card = restore.closest<HTMLElement>('[data-package]')!;
-        for (const item of removedInclusions.get(card) ?? []) appendInclusion(card, item.description, item.free, item.pence);
+        for (const item of removedInclusions.get(card) ?? []) {
+          const restored = appendInclusion(card, item.description, item.free);
+          if (!item.free) restored.querySelector<HTMLInputElement>('[data-price]')!.value = item.priceText;
+        }
         removedInclusions.set(card, []);
         renumberInclusions();
         syncCard(card);
@@ -437,7 +520,7 @@ const vatRate = formatPercent(q.vat.rate);
         list.push({
           description: row.querySelector<HTMLInputElement>('[data-desc]')!.value,
           free: row.querySelector<HTMLInputElement>('[data-free]')!.checked,
-          pence: parsePence(row.querySelector<HTMLInputElement>('[data-price]')!.value),
+          priceText: row.querySelector<HTMLInputElement>('[data-price]')!.value,
         });
         removedInclusions.set(card, list);
         row.remove();
@@ -492,6 +575,14 @@ const vatRate = formatPercent(q.vat.rate);
     }
 
     button.addEventListener('click', async () => {
+      // Last line of defence: no PDF is ever built from invalid money. Focus the first field to fix.
+      const invalid = invalidFields();
+      if (invalid.length > 0) {
+        status.textContent = 'Please correct the highlighted price(s) \u2014 totals and the PDF stay paused until then.';
+        invalid[0].focus();
+        return;
+      }
+      generating = true;
       button.disabled = true;
       status.textContent = 'Creating your PDF\u2026';
       try {
@@ -538,7 +629,8 @@ const vatRate = formatPercent(q.vat.rate);
         console.error('Quote PDF failed', err instanceof Error ? err.name : 'error');
         status.textContent = 'Sorry, the PDF could not be created. Please try again.';
       } finally {
-        button.disabled = false;
+        generating = false;
+        button.disabled = invalidFields().length > 0;
       }
     });
 

@@ -366,6 +366,9 @@
     border-bottom: 2px solid var(--color-gold-deep);
     margin-bottom: -1px;
   }
+  /* Quote builder price validation: flagged fields keep the typed text (never rounded or cleared) and explain why. */
+  .field input[aria-invalid='true'] { border-bottom-color: #9a2a1b; }
+  .field .field-error { margin-top: 0.35rem; font-size: 0.85rem; line-height: 1.35; color: #9a2a1b; }
 
   /* ---- Long-form text from the CMS ---- */
   .prose-jnb { max-width: 40rem; }
