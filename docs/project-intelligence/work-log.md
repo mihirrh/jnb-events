@@ -2,6 +2,14 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Editable package titles
+
+- The package name inside a card is now an editable **Package title** field, so the owner can label it for the quotation (for example "6 Pillar Mandap with white flowers") without adding a new preset.
+- `readPackages()` takes the typed title and falls back to the preset name (stored in `data-preset-name`) if the field is cleared, so the PDF never loses the package identity. Editing the title never changes `src/data/quote-packages.ts` and never affects the totals.
+- The PDF prints the edited title in the package heading, and long titles wrap there while the "— continued" label truncates rather than running into the corner decoration.
+- Extended `scripts/check-quote.mjs`: editing a title leaves the subtotal and individual items untouched, and a freshly added package still starts with the preset title.
+- Updated `business-rules.md`, `README.md` and the work log.
+
 ## 2026-12-10 — Extra inclusions inside a package
 
 - Every package card now has **Add inclusion**, which appends a blank inclusion row using the same `QuoteRow` fields as the preset inclusions. It defaults to free (price disabled) and can be described, priced, marked chargeable or removed like any other inclusion.
