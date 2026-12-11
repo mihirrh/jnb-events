@@ -204,8 +204,9 @@ const vatRate = formatPercent(q.vat.rate);
       return cardEls().flatMap((card) => {
         const packageId = card.dataset.packageId ?? '';
         const groupId = card.dataset.groupId ?? '';
+        const title = card.querySelector<HTMLInputElement>('[data-package-name]')?.value.trim() || card.dataset.presetName || 'Package';
         const main: QuoteItem = {
-          description: card.querySelector<HTMLElement>('[data-package-name]')?.textContent?.trim() ?? '',
+          description: title,
           pence: parsePence(card.querySelector<HTMLInputElement>('[data-package-price]')!.value),
           free: false,
           group: { packageId, groupId, role: 'main' },
@@ -285,8 +286,10 @@ const vatRate = formatPercent(q.vat.rate);
         priceInput.id = `q-pkg-${c + 1}-price`;
         const priceLabel = card.querySelector<HTMLLabelElement>('[data-label="package-price"]')!;
         priceLabel.htmlFor = priceInput.id;
-        const name = card.querySelector<HTMLElement>('[data-package-name]')!;
+        const name = card.querySelector<HTMLInputElement>('[data-package-name]')!;
         name.id = `q-pkg-${c + 1}-name`;
+        const nameLabel = card.querySelector<HTMLLabelElement>('[data-label="package-name"]')!;
+        nameLabel.htmlFor = name.id;
 
         card.querySelectorAll<HTMLElement>('[data-inclusion]').forEach((row, i) => {
           const n = i + 1;
@@ -357,7 +360,8 @@ const vatRate = formatPercent(q.vat.rate);
       const card = fragment.querySelector<HTMLElement>('[data-package]')!;
       card.dataset.packageId = pkg.id;
       card.dataset.groupId = `pkg-${packageCount}`;
-      card.querySelector<HTMLElement>('[data-package-name]')!.textContent = pkg.name;
+      card.dataset.presetName = pkg.name;
+      card.querySelector<HTMLInputElement>('[data-package-name]')!.value = pkg.name;
       packageList.append(fragment);
       for (const inclusion of pkg.inclusions) appendInclusion(card, inclusion, true);
       syncCard(card);

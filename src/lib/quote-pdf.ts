@@ -541,7 +541,14 @@ function packageBlock(doc: PDFDocument, block: Extract<QuoteBlock, { kind: 'pack
     }
 
     if (first) drawHeading(cursor);
-    else caps(doc, `${name} \u2014 continued`, M, cursor, { size: 7.5, color: C.goldDeep, spacing: 2.2, width: CW });
+    else {
+      // The title is editable, so keep a long "— continued" label inside the text column rather than
+      // running into the page decoration.
+      doc.font(F.sansBold).fontSize(7.5);
+      let line = `${name} \u2014 continued`.toUpperCase();
+      while (line.length > 1 && doc.widthOfString(line, { characterSpacing: 2.2 }) > CW) line = line.slice(0, -2).trimEnd() + '\u2026';
+      caps(doc, line, M, cursor, { size: 7.5, color: C.goldDeep, spacing: 2.2, width: CW });
+    }
 
     const lastChunk = index + take === rows.length;
     const panelH = PKG.padTop + contentH + (lastChunk ? noteBlockH : 0) + PKG.padBottom;
