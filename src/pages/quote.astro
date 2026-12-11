@@ -2,8 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import QuoteRow from '../components/QuoteRow.astro';
+import QuotePackage from '../components/QuotePackage.astro';
 import { getQuote, getSettings } from '../lib/content';
 import { calculate, formatPence, formatPercent, type QuoteItem } from '../lib/quote';
+import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
 
 const q = await getQuote();
 const settings = await getSettings();
@@ -59,11 +61,45 @@ const vatRate = formatPercent(q.vat.rate);
           <!-- 2. Line items -->
           <fieldset class="mt-16">
             <legend class="folio w-full"><b>02</b><span>Line items</span><i aria-hidden="true"></i></legend>
-            <ol id="q-rows" class="mt-6 border-b border-line">
-              {start.map((it, i) => <QuoteRow index={i} description={it.description} price={it.pence / 100} free={it.free} />)}
-            </ol>
-            <p id="q-empty" class="py-6 text-muted" hidden>No items yet. Add the first one below.</p>
-            <button type="button" id="q-add" class="btn btn-line mt-8">Add line item</button>
+
+            <!-- 2a. Packages -->
+            <section class="mt-8" aria-labelledby="q-packages-heading">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line pt-6">
+                <h2 id="q-packages-heading" class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Packages</h2>
+                <p class="text-sm text-muted">Optional — priced individually</p>
+              </div>
+
+              <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
+                <div class="field flex-1">
+                  <label for="q-package">Add a package</label>
+                  <select id="q-package" aria-describedby="q-package-help">
+                    <option value="">Select a package...</option>
+                    {ACTIVE_QUOTE_PACKAGES.map((pkg) => <option value={pkg.id}>{pkg.name}</option>)}
+                  </select>
+                </div>
+                <button type="button" id="q-add-package" class="btn btn-line w-full sm:w-auto sm:shrink-0">Add package</button>
+              </div>
+              <p id="q-package-help" class="mt-2 text-sm text-muted">Adds the package and its complimentary inclusions. Enter the package price yourself, then edit or add inclusions inside the card.</p>
+              <p id="q-package-status" class="mt-2 min-h-[1.5em] text-sm text-gold-deep" role="status"></p>
+
+              <div id="q-packages" class="mt-6 space-y-8"></div>
+              <p id="q-packages-empty" class="mt-6 border border-line px-5 py-6 text-sm text-muted">No packages yet. Add one above, or price the quotation entirely with individual items below.</p>
+            </section>
+
+            <!-- 2b. Individual items -->
+            <section class="mt-14 border-t border-line pt-10" aria-labelledby="q-items-heading">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 id="q-items-heading" class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Individual items</h2>
+                <p class="text-sm text-muted">Services, travel and extras</p>
+              </div>
+              <p class="mt-2 text-sm text-muted">The default services, plus anything else you add by hand.</p>
+
+              <ol id="q-rows" class="mt-6 border-b border-line">
+                {start.map((it, i) => <QuoteRow index={i} description={it.description} price={it.pence / 100} free={it.free} />)}
+              </ol>
+              <p id="q-empty" class="py-6 text-muted" hidden>No items yet. Add the first one below.</p>
+              <button type="button" id="q-add" class="btn btn-line mt-8">Add line item</button>
+            </section>
           </fieldset>
 
           <!-- 3. Adjustments -->
@@ -117,7 +153,7 @@ const vatRate = formatPercent(q.vat.rate);
             </div>
             <button type="button" id="q-download" class="btn btn-ink mt-8 w-full">Download PDF</button>
             <p id="q-status" class="mt-4 min-h-[1.5em] text-sm text-cream/80" role="status"></p>
-            <p class="mt-2 text-sm text-cream/65">The four-page PDF is made in this browser. Nothing is uploaded or saved.</p>
+            <p class="mt-2 text-sm text-cream/65">The PDF is made in this browser. Nothing is uploaded or saved.</p>
           </div>
         </aside>
       </form>
@@ -125,10 +161,12 @@ const vatRate = formatPercent(q.vat.rate);
   </section>
 
   <template id="q-template"><QuoteRow index={0} /></template>
+  <template id="q-package-template"><QuotePackage /></template>
 </BaseLayout>
 
 <script>
   import { calculate, formatDate, formatPence, formatPercent, parsePence, type QuoteItem } from '../lib/quote';
+  import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
   import serifItalicUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-italic.woff?url';
@@ -143,6 +181,12 @@ const vatRate = formatPercent(q.vat.rate);
     const rows = $<HTMLOListElement>('q-rows');
     const empty = $('q-empty');
     const template = $<HTMLTemplateElement>('q-template');
+    const packageList = $<HTMLElement>('q-packages');
+    const packageEmpty = $('q-packages-empty');
+    const packageTemplate = $<HTMLTemplateElement>('q-package-template');
+    const packageSelect = $<HTMLSelectElement>('q-package');
+    const packageStatus = $('q-package-status');
+    let packageCount = 0;
     const discountOn = $<HTMLInputElement>('q-discount-on');
     const discountPct = $<HTMLInputElement>('q-discount-pct');
     const vatOn = $<HTMLInputElement>('q-vat-on');
@@ -150,13 +194,45 @@ const vatRate = formatPercent(q.vat.rate);
     const button = $<HTMLButtonElement>('q-download');
 
     const rowEls = () => [...rows.querySelectorAll<HTMLElement>('[data-row]')];
+    const cardEls = () => [...packageList.querySelectorAll<HTMLElement>('[data-package]')];
 
-    function readItems(): QuoteItem[] {
+    /**
+     * Package rows: one billable item per selected package (the owner types the price) followed by its
+     * current inclusions. Group metadata is explicit, so the PDF never has to guess from descriptions.
+     */
+    function readPackages(): QuoteItem[] {
+      return cardEls().flatMap((card) => {
+        const packageId = card.dataset.packageId ?? '';
+        const groupId = card.dataset.groupId ?? '';
+        const title = card.querySelector<HTMLInputElement>('[data-package-name]')?.value.trim() || card.dataset.presetName || 'Package';
+        const main: QuoteItem = {
+          description: title,
+          pence: parsePence(card.querySelector<HTMLInputElement>('[data-package-price]')!.value),
+          free: false,
+          group: { packageId, groupId, role: 'main' },
+        };
+        const inclusions: QuoteItem[] = [...card.querySelectorAll<HTMLElement>('[data-inclusion]')].map((row) => ({
+          description: row.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
+          pence: parsePence(row.querySelector<HTMLInputElement>('[data-price]')!.value),
+          free: row.querySelector<HTMLInputElement>('[data-free]')!.checked,
+          group: { packageId, groupId, role: 'inclusion' },
+        }));
+        return [main, ...inclusions];
+      });
+    }
+
+    /** Individual items: the quote.yaml defaults plus anything added by hand. Never contains packages. */
+    function readIndividuals(): QuoteItem[] {
       return rowEls().map((r) => ({
         description: r.querySelector<HTMLInputElement>('[data-desc]')!.value.trim(),
         pence: parsePence(r.querySelector<HTMLInputElement>('[data-price]')!.value),
         free: r.querySelector<HTMLInputElement>('[data-free]')!.checked,
       }));
+    }
+
+    /** One combined quotation: packages first, then individual items, all priced in pence. */
+    function readItems(): QuoteItem[] {
+      return [...readPackages(), ...readIndividuals()];
     }
 
     function readSwitches() {
@@ -182,6 +258,7 @@ const vatRate = formatPercent(q.vat.rate);
       $('q-vat').textContent = formatPence(t.vat);
       $('q-total').textContent = formatPence(t.total);
       empty.hidden = rowEls().length > 0;
+      packageEmpty.hidden = cardEls().length > 0;
     }
 
     /** Keeps ids, label links and screen-reader labels in step with the visible order after add/remove. */
@@ -202,12 +279,93 @@ const vatRate = formatPercent(q.vat.rate);
       });
     }
 
+    /** Same idea for package cards and their inclusions, numbered by card so every id stays unique. */
+    function renumberInclusions() {
+      cardEls().forEach((card, c) => {
+        const priceInput = card.querySelector<HTMLInputElement>('[data-package-price]')!;
+        priceInput.id = `q-pkg-${c + 1}-price`;
+        const priceLabel = card.querySelector<HTMLLabelElement>('[data-label="package-price"]')!;
+        priceLabel.htmlFor = priceInput.id;
+        const name = card.querySelector<HTMLInputElement>('[data-package-name]')!;
+        name.id = `q-pkg-${c + 1}-name`;
+        const nameLabel = card.querySelector<HTMLLabelElement>('[data-label="package-name"]')!;
+        nameLabel.htmlFor = name.id;
+
+        card.querySelectorAll<HTMLElement>('[data-inclusion]').forEach((row, i) => {
+          const n = i + 1;
+          const desc = row.querySelector<HTMLInputElement>('[data-desc]')!;
+          const price = row.querySelector<HTMLInputElement>('[data-price]')!;
+          desc.id = `q-pkg-${c + 1}-inc-${n}-desc`;
+          price.id = `q-pkg-${c + 1}-inc-${n}-price`;
+          const labelDesc = row.querySelector<HTMLLabelElement>('[data-label="desc"]')!;
+          labelDesc.htmlFor = desc.id;
+          labelDesc.textContent = `Included item ${n}`;
+          const labelPrice = row.querySelector<HTMLLabelElement>('[data-label="price"]')!;
+          labelPrice.htmlFor = price.id;
+          const remove = row.querySelector('[data-label="remove"]');
+          if (remove) remove.textContent = ` inclusion ${n}`;
+        });
+      });
+    }
+
     function syncFree(row: HTMLElement) {
       const free = row.querySelector<HTMLInputElement>('[data-free]')!.checked;
       const price = row.querySelector<HTMLInputElement>('[data-price]')!;
       price.disabled = free;
       price.placeholder = free ? 'Free' : '0.00';
       if (free) price.value = '';
+    }
+
+    /**
+     * Clones the shared QuoteRow into a package card, so an inclusion has exactly the same description,
+     * price, Free and Remove behaviour as an individual item. Prices start blank unless one is passed in.
+     */
+    function appendInclusion(card: HTMLElement, description: string, free: boolean, pence = 0): HTMLElement {
+      const fragment = template.content.cloneNode(true) as DocumentFragment;
+      const row = fragment.querySelector<HTMLElement>('[data-row]')!;
+      row.dataset.inclusion = '';
+      const desc = row.querySelector<HTMLInputElement>('[data-desc]')!;
+      desc.value = description;
+      // An inclusion added by hand starts with a helpful prompt instead of an empty-looking box.
+      if (!description) desc.placeholder = 'Describe the inclusion';
+      const price = row.querySelector<HTMLInputElement>('[data-price]')!;
+      price.value = free ? '' : (pence / 100).toFixed(2);
+      price.placeholder = free ? 'Free' : '0.00';
+      price.disabled = free;
+      row.querySelector<HTMLInputElement>('[data-free]')!.checked = free;
+      card.querySelector<HTMLElement>('[data-inclusions]')!.append(fragment);
+      return row;
+    }
+
+    // Inclusions removed from a package are remembered so they can be restored exactly as they were.
+    const removedInclusions = new WeakMap<HTMLElement, { description: string; free: boolean; pence: number }[]>();
+
+    function syncCard(card: HTMLElement) {
+      const restore = card.querySelector<HTMLButtonElement>('[data-restore]')!;
+      const removed = removedInclusions.get(card) ?? [];
+      restore.hidden = removed.length === 0;
+      const anyLeft = card.querySelectorAll('[data-inclusion]').length > 0;
+      const emptyNote = card.querySelector<HTMLElement>('[data-inclusions-empty]')!;
+      if (!anyLeft) {
+        emptyNote.textContent = removed.length
+          ? 'Every inclusion has been removed.'
+          : 'No inclusions are listed for this package.';
+      }
+      emptyNote.hidden = anyLeft;
+    }
+
+    function addPackage(pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]): HTMLElement {
+      packageCount += 1;
+      const fragment = packageTemplate.content.cloneNode(true) as DocumentFragment;
+      const card = fragment.querySelector<HTMLElement>('[data-package]')!;
+      card.dataset.packageId = pkg.id;
+      card.dataset.groupId = `pkg-${packageCount}`;
+      card.dataset.presetName = pkg.name;
+      card.querySelector<HTMLInputElement>('[data-package-name]')!.value = pkg.name;
+      packageList.append(fragment);
+      for (const inclusion of pkg.inclusions) appendInclusion(card, inclusion, true);
+      syncCard(card);
+      return card;
     }
 
     form.addEventListener('submit', (e) => e.preventDefault());
@@ -223,13 +381,74 @@ const vatRate = formatPercent(q.vat.rate);
     // Tidy a typed price when the field is left ("1250" -> "1250.00").
     form.addEventListener('focusout', (e) => {
       const t = e.target as HTMLInputElement;
-      if (t.matches?.('[data-price]') && !t.disabled && t.value.trim()) t.value = (parsePence(t.value) / 100).toFixed(2);
+      if (!t.matches?.('[data-price], [data-package-price]') || t.disabled) return;
+      if (t.value.trim()) t.value = (parsePence(t.value) / 100).toFixed(2);
     });
 
     form.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-remove]');
+      const target = e.target as HTMLElement;
+
+      const restore = target.closest<HTMLButtonElement>('[data-restore]');
+      if (restore) {
+        const card = restore.closest<HTMLElement>('[data-package]')!;
+        for (const item of removedInclusions.get(card) ?? []) appendInclusion(card, item.description, item.free, item.pence);
+        removedInclusions.set(card, []);
+        renumberInclusions();
+        syncCard(card);
+        render();
+        status.textContent = '';
+        return;
+      }
+
+      const addInclusion = target.closest<HTMLButtonElement>('[data-add-inclusion]');
+      if (addInclusion) {
+        const card = addInclusion.closest<HTMLElement>('[data-package]')!;
+        const row = appendInclusion(card, '', true);
+        renumberInclusions();
+        syncCard(card);
+        render();
+        row.querySelector<HTMLInputElement>('[data-desc]')!.focus();
+        status.textContent = '';
+        return;
+      }
+
+      const removePackage = target.closest<HTMLButtonElement>('[data-remove-package]');
+      if (removePackage) {
+        const card = removePackage.closest<HTMLElement>('[data-package]')!;
+        const i = cardEls().indexOf(card);
+        card.remove();
+        renumberInclusions();
+        render();
+        const next = cardEls()[Math.min(i, cardEls().length - 1)];
+        (next?.querySelector<HTMLInputElement>('[data-package-price]') ?? packageSelect).focus();
+        packageStatus.textContent = '';
+        status.textContent = '';
+        return;
+      }
+
+      const btn = target.closest<HTMLButtonElement>('[data-remove]');
       if (!btn) return;
       const row = btn.closest<HTMLElement>('[data-row]')!;
+      const card = row.closest<HTMLElement>('[data-package]');
+
+      if (card) {
+        // Remember the inclusion so it can be restored, then drop it from the quotation.
+        const list = removedInclusions.get(card) ?? [];
+        list.push({
+          description: row.querySelector<HTMLInputElement>('[data-desc]')!.value,
+          free: row.querySelector<HTMLInputElement>('[data-free]')!.checked,
+          pence: parsePence(row.querySelector<HTMLInputElement>('[data-price]')!.value),
+        });
+        removedInclusions.set(card, list);
+        row.remove();
+        renumberInclusions();
+        syncCard(card);
+        render();
+        (card.querySelector<HTMLInputElement>('[data-inclusion] [data-desc]') ?? card.querySelector<HTMLInputElement>('[data-package-price]')!).focus();
+        status.textContent = '';
+        return;
+      }
+
       const all = rowEls();
       const i = all.indexOf(row);
       row.remove();
@@ -245,6 +464,25 @@ const vatRate = formatPercent(q.vat.rate);
       renumber();
       render();
       rowEls().at(-1)!.querySelector<HTMLInputElement>('[data-desc]')!.focus();
+    });
+
+    $('q-add-package').addEventListener('click', () => {
+      const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === packageSelect.value);
+      if (!pkg) {
+        packageStatus.textContent = 'Select a package first.';
+        packageSelect.focus();
+        return;
+      }
+      const card = addPackage(pkg);
+      renumberInclusions();
+      render();
+      const count = pkg.inclusions.length;
+      packageStatus.textContent = count
+        ? `${pkg.name} added with ${count} complimentary item${count === 1 ? '' : 's'}. Enter the package price.`
+        : `${pkg.name} added. Enter the package price.`;
+      packageSelect.value = '';
+      status.textContent = '';
+      card.querySelector<HTMLInputElement>('[data-package-price]')!.focus();
     });
 
     async function fetchBytes(url: string): Promise<Uint8Array> {

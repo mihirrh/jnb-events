@@ -59,7 +59,7 @@ Cloudflare Pages auto-deploys on pushes to the production branch, including comm
 | `npm run audit` | Post-build link/SEO/accessibility audit |
 | `npm run check:layout` | Headless Chromium layout, overflow, tap-target and console checks |
 | `npm run check:fallbacks` | JS-off and reduced-motion rendering checks |
-| `npm run check:quote` | Drives the quote builder and validates the four-page PDF |
+| `npm run check:quote` | Drives the quote builder, package presets included, and validates the downloaded PDFs |
 | `npm run indexnow` | Submit sitemap URLs to IndexNow |
 | `npm run build:brand` | Regenerate brand assets from the supplied logo |
 | `npm run images:generate` | Regenerate placeholder photography |

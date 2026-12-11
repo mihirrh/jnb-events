@@ -2,6 +2,49 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-10 — Editable package titles
+
+- The package name inside a card is now an editable **Package title** field, so the owner can label it for the quotation (for example "6 Pillar Mandap with white flowers") without adding a new preset.
+- `readPackages()` takes the typed title and falls back to the preset name (stored in `data-preset-name`) if the field is cleared, so the PDF never loses the package identity. Editing the title never changes `src/data/quote-packages.ts` and never affects the totals.
+- The PDF prints the edited title in the package heading, and long titles wrap there while the "— continued" label truncates rather than running into the corner decoration.
+- Extended `scripts/check-quote.mjs`: editing a title leaves the subtotal and individual items untouched, and a freshly added package still starts with the preset title.
+- Updated `business-rules.md`, `README.md` and the work log.
+
+## 2026-12-10 — Extra inclusions inside a package
+
+- Every package card now has **Add inclusion**, which appends a blank inclusion row using the same `QuoteRow` fields as the preset inclusions. It defaults to free (price disabled) and can be described, priced, marked chargeable or removed like any other inclusion.
+- Extra inclusions live in `[data-inclusions]` inside the card, so they stay in the Packages section, count once in the combined subtotal, print inside the package panel and never touch the individual items list.
+- Removed extras join the card's restore list, so **Restore removed inclusions** brings them back with their description, price and Free state intact.
+- Extended `scripts/check-quote.mjs`: add an inclusion to a package with no presets, blank/free defaults, no effect on individual items, free and charged totals, PDF download, removal and restore.
+- Updated `business-rules.md`, `README.md`, the on-page help text and the work log.
+
+## 2026-12-10 — Quote builder: separate Packages and Individual items
+
+- Section 02 is now two sections: **Packages** (dropdown, Add package, one card per selected package) above **Individual items** (the six `quote.yaml` defaults, manual services such as travel, Add line item).
+- Added `src/components/QuotePackage.astro`, a card template cloned per package: package name, a blank manual price, the inclusions grouped underneath with the shared `QuoteRow` fields, a Restore removed inclusions control and a Remove package button. The six defaults and manual rows are unchanged and stay in the Individual items list.
+- State is read separately: `readPackages()` returns each card's main item plus its inclusions with explicit `QuoteItem.group` metadata, `readIndividuals()` returns the existing rows, and `readItems()` concatenates both for the single pence-based `calculate()` used by the summary and the PDF. Complimentary inclusions and free items contribute £0; discount, then VAT, are unchanged.
+- Adding a package only appends a card to the Packages section, removing one removes its card and inclusions together, and editing/removing individual items never touches packages. Preset definitions in `src/data/quote-packages.ts` are cloned, never mutated.
+- The PDF Event Details page now prints a **Package details** section (grouped package panels as before) followed by an **Additional items** section, with guarded section markers and a repeated "— continued" label when a section spans pages. An individual-only quotation keeps its four pages and labels the list `Items`.
+- Extended `scripts/check-quote.mjs` for the new structure: six defaults under Individual items, Packages above them, package additions not touching the individual list, grouped inclusions, multiple independent packages, editable price/descriptions, remove/restore, package/individual independence both ways, one combined subtotal with discount and VAT, preset immutability, PDF page counts and phone width.
+- Updated `business-rules.md`, `architecture.md`, `README.md` and the work log.
+
+## 2026-12-10 — Quote PDF package presentation
+
+- Package rows now carry explicit `QuoteItem.group` metadata (`packageId`, `groupId`, `role`), written by the builder into the row dataset and read back by `readItems()`. Nothing is matched on descriptions.
+- `quote-pdf.ts` groups consecutive rows of one package (`quoteBlocks()`) and draws the package as a block: a `PACKAGE` eyebrow, the name in Bodoni Moda, the manually entered price, then its inclusions on a warm cream panel with gold ticks, an `INCLUDED` label and one closing note ("All items included at no extra cost").
+- Panels continue across pages with the package name repeated as "— continued"; a heading is never separated from its first inclusion, a split never leaves one inclusion alone, and the closing note prints once at the end.
+- Charged inclusions show their price instead of `INCLUDED` and suppress the closing note. Packages with no inclusions print as a heading and price closed by a hairline.
+- Standalone items, totals, branding, the four fixed pages and all maths are unchanged. `quote.yaml` lead and the on-page small print no longer promise a fixed four pages.
+- Extended `scripts/check-quote.mjs`: row metadata for main/inclusion/manual rows, distinct group ids for two packages, a four-package quotation that paginates further, and the existing totals/PDF checks.
+
+## 2026-12-10 — Quote builder package presets
+
+- Added `src/data/quote-packages.ts`: price-free, typed package definitions (`6 Pillar Mandap` with its eight complimentary inclusions, `4 Pillar Mandap` with none yet) plus an `active` flag and an `ACTIVE_QUOTE_PACKAGES` list for the builder.
+- Added an **Add a package** control above the line-item list on `/quote/`. Pressing **Add package** appends the package as a normal billable row with a blank price, then one free, editable row per inclusion — all cloned from the existing `QuoteRow` template, so descriptions, the Free toggle, Remove, renumbering, labels and the empty state behave exactly as before.
+- The six `quote.yaml` defaults, manual add/remove, discount/VAT maths, the browser-side PDF and the Cloudflare password gate are unchanged.
+- Extended `scripts/check-quote.mjs`: package dropdown contents, no accidental add, blank/editable package price, all eight inclusions free, charged inclusions, multiple packages, manual rows alongside packages, sequential IDs/labels, VAT after discount, PDF pagination and a phone-width overflow/tap-target check.
+- Updated `business-rules.md`, `architecture.md`, `tech-stack.md`, `README.md` and the work log.
+
 ## 2026-12-10 — Git-backed Agent Skills library
 
 - Added eight project skills under `.agents/skills/` using the open Agent Skills format: `astro-development`, `technical-seo`, `local-seo-content`, `geo-aeo-optimisation`, `jnb-brand-design`, `cloudflare-pages-security`, `performance-accessibility` and `code-review-release`.

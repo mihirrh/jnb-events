@@ -35,7 +35,7 @@ npm run dev        # http://localhost:4321
 | `npm run verify` | Skill + knowledge-base validation, `check` and `seo:verify` in one go (safe for CI; uses only a local HTTP server) |
 | `npm run check:layout` | After a build: opens every page in headless Chromium at 390 / 768 / 1024 / 1440 px and reports failed or hidden images, horizontal overflow, small tap targets, console errors and page height. Add `--shots` to save screenshots to `.scratch/shots/`, `--page=/about/` or `--vp=mobile` to narrow it. One-time setup: `npx playwright install chromium`. |
 | `npm run check:fallbacks` | After a build: renders every page with JavaScript off and with reduced motion, and fails if any image or text is hidden. Same Playwright setup as `check:layout`. |
-| `npm run check:quote` | After a build: drives the quote builder in headless Chromium (totals, discount and VAT switches, add/remove, a real PDF download checked for 4 pages) on a phone and a desktop viewport. |
+| `npm run check:quote` | After a build: drives the quote builder in headless Chromium (the separate Packages and Individual items sections, package cards and inclusions, totals, discount and VAT switches, add/remove/restore, real PDF downloads checked for page count) on a phone and a desktop viewport. |
 | `npm run indexnow` | Submits every sitemap URL to IndexNow (Bing, DuckDuckGo, Yandex, Seznam). Use `-- --dry-run` first to inspect the payload. The host comes from `site.config.mjs`. |
 | `npm run images:generate` | Re-creates the placeholder images (not needed once real photos are in) |
 
@@ -153,9 +153,10 @@ Uploaded images go to `src/assets/media/` (subfolder per type: `hero`, `gallery`
 The owner-only quote builder lives at `/quote/`. It is not linked from the menu, not in the sitemap, marked `noindex` and behind a password (see below). Bookmark it on the phone you use for meetings.
 
 1. Type the client name, event date and venue.
-2. Edit the line items (description and price). Tick **Free** to print FREE instead of a price. **Add line item** and **Remove** change the list.
-3. Switch the discount on or off and set its percentage; switch VAT (20%) on or off. The summary updates instantly: Subtotal, then discount, then VAT, then Final total. VAT is worked out on the price after discount.
-4. Press **Download PDF**. The four-page quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages.
+2. Work through the two parts of Section 02. **Packages** comes first: pick one under **Add a package** and press **Add package**. It appears as its own card with an editable **Package title** (rename it for this quotation, e.g. "6 Pillar Mandap with white flowers"), a blank price you fill in and its complimentary inclusions grouped underneath; edit an inclusion, **Add inclusion** for anything extra, remove one (then **Restore removed inclusions** to bring it back), or **Remove package** to delete the card and its inclusions together. Packages are defined in `src/data/quote-packages.ts` and never carry a price.
+3. **Individual items** sits below: edit the six default descriptions and prices, tick **Free** to print FREE, and use **Add line item** / **Remove** for anything else (travel, extra charges). These never mix with packages.
+4. Switch the discount on or off and set its percentage; switch VAT (20%) on or off. The summary updates instantly: Subtotal, then discount, then VAT, then Final total. VAT is worked out on the price after discount.
+5. Press **Download PDF**. The quotation (cover, about, event details, important notice) is made in the browser. Nothing is uploaded or stored, and a long list simply continues onto extra pages. Event Details is split into **Package details** (each package as one block: name and price, then the complimentary inclusions on a cream panel with gold ticks and an INCLUDED label) and **Additional items**.
 
 **Password.** `/quote/` is protected by a sign-in page that runs on Cloudflare (`functions/quote/[[path]].ts`), so the builder is never sent to anyone who has not entered the password. The password is **not** in this repository. To set or change it:
 
@@ -165,9 +166,9 @@ The owner-only quote builder lives at `/quote/`. It is not linked from the menu,
 
 Sign-in lasts 12 hours on that browser. Use a long password (a few random words is best) and, for brute-force protection, add a Cloudflare **Security -> WAF -> Rate limiting rule** on the path `/quote/*` (for example 10 requests per minute per IP). To test locally, put `QUOTE_PASSWORD=something` in a git-ignored `.dev.vars` file and run `npm run build && npx wrangler pages dev dist --ip 127.0.0.1`.
 
-To change the starting line items, the default discount and VAT, or any of the wording printed in the PDF, edit **Quote builder defaults** in Pages CMS (`src/content/pages/quote.yaml`). The client details are typed in each time and are never saved.
+To change the starting line items, the default discount and VAT, or any of the wording printed in the PDF, edit **Quote builder defaults** in Pages CMS (`src/content/pages/quote.yaml`). Package presets are code, not CMS content: add or hide one in `src/data/quote-packages.ts`. The client details are typed in each time and are never saved.
 
-How it is built: `src/lib/quote.ts` does all money maths in whole pence (no rounding drift); `src/lib/quote-pdf.ts` draws the PDF with [PDFKit](https://pdfkit.org), using the logo's vector wordmark (`src/lib/brand-paths.ts`). The PDF engine and fonts (about 530 kB) are fetched only when **Download PDF** is pressed, so the page itself loads about 6 kB of script and the rest of the site still ships no JavaScript.
+How it is built: `src/lib/quote.ts` does all money maths in whole pence (no rounding drift) and carries the optional `group` metadata that marks package rows; `src/lib/quote-pdf.ts` draws the PDF with [PDFKit](https://pdfkit.org), grouping those rows into package panels and using the logo's vector wordmark (`src/lib/brand-paths.ts`). The PDF engine and fonts (about 530 kB) are fetched only when **Download PDF** is pressed, so the page itself loads about 6 kB of script and the rest of the site still ships no JavaScript.
 
 ### Change the WhatsApp number or message
 

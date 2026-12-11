@@ -288,29 +288,75 @@ function quote(doc: PDFDocument, d: QuotePdfData): number {
       doc.text(line, M, 156, { width: CW + 40, align: 'center', lineBreak: false });
     }
     hairline(doc, W / 2 - 24, 184, W / 2 + 24, C.gold, 0.7);
-    folio(doc, d.wording.packageLabel, M, 212, CW);
     footer(doc, page);
-    return 240;
+    return 226;
+  };
+
+  /**
+   * "LABEL —————" section marker. Packages and individual items are printed as two labelled sections so the
+   * client can tell a package (with its price and what it includes) from a plain additional service.
+   */
+  const section = (label: string, top: number) => {
+    folio(doc, label, M, top, CW);
+    return top + 24;
   };
 
   let y = header(false);
   const priceW = 110;
-  for (const item of d.items) {
-    const text = clean(item.description) || 'Untitled item';
-    font(doc, F.sans, 10.5, C.ink);
-    const h = Math.max(doc.heightOfString(text, { width: CW - priceW - 16, lineGap: 3 }), 14);
-    if (y + h + 24 > limit) {
-      page++;
-      y = header(true);
+  const flow: QuoteFlow = {
+    limit,
+    nextPage: () => {
+      page += 1;
+      return header(true);
+    },
+  };
+
+  const blocks = quoteBlocks(d.items);
+  const packageBlocks = blocks.filter((block): block is Extract<QuoteBlock, { kind: 'package' }> => block.kind === 'package');
+  const itemBlocks = blocks.filter((block): block is Extract<QuoteBlock, { kind: 'item' }> => block.kind === 'item');
+
+  if (packageBlocks.length) {
+    // Keep the section marker with the first package's heading and its first inclusion.
+    if (y + 24 + 92 > limit) y = flow.nextPage();
+    y = section(d.wording.packageLabel, y) + 8;
+    packageBlocks.forEach((block, i) => {
+      if (i > 0) y += 12; // air between packages, never leading at the top of a section
+      y = packageBlock(doc, block, y, flow);
+    });
+  }
+
+  if (itemBlocks.length) {
+    const label = packageBlocks.length ? 'Additional items' : 'Items';
+    if (packageBlocks.length) y += 8;
+    // Start the section on a fresh page rather than leaving a lone item under the marker. A section that
+    // does continue repeats its label at the top so later pages still read as intended.
+    if (y + 24 + 102 > limit) y = flow.nextPage();
+    y = section(label, y);
+
+    let onPage = 0;
+    for (const block of itemBlocks) {
+      const item = block.item;
+      const text = clean(item.description) || 'Untitled item';
+      font(doc, F.sans, 10.5, C.ink);
+      const h = Math.max(doc.heightOfString(text, { width: CW - priceW - 16, lineGap: 3 }), 14);
+      if (y + h + 24 > limit) {
+        y = flow.nextPage();
+        if (onPage > 0) {
+          caps(doc, `${label} \u2014 continued`, M, y, { size: 7.5, color: C.goldDeep, spacing: 2.2, width: CW });
+          y += 22;
+        }
+        onPage = 0;
+      }
+      para(doc, text, M, y + 10, { f: F.sans, size: 10.5, color: C.ink, width: CW - priceW - 16, lineGap: 3 });
+      if (item.free) caps(doc, 'Free', M + CW - priceW, y + 12, { size: 8.5, color: C.goldDeep, spacing: 2, align: 'right', width: priceW });
+      else {
+        font(doc, F.sansBold, 10.5, C.ink);
+        doc.text(formatPence(item.pence), M + CW - priceW, y + 10, { width: priceW, align: 'right', lineBreak: false });
+      }
+      y += h + 20;
+      hairline(doc, M, y, M + CW, C.line);
+      onPage += 1;
     }
-    para(doc, text, M, y + 10, { f: F.sans, size: 10.5, color: C.ink, width: CW - priceW - 16, lineGap: 3 });
-    if (item.free) caps(doc, 'Free', M + CW - priceW, y + 12, { size: 8.5, color: C.goldDeep, spacing: 2, align: 'right', width: priceW });
-    else {
-      font(doc, F.sansBold, 10.5, C.ink);
-      doc.text(formatPence(item.pence), M + CW - priceW, y + 10, { width: priceW, align: 'right', lineBreak: false });
-    }
-    y += h + 20;
-    hairline(doc, M, y, M + CW, C.line);
   }
 
   // Totals block (kept together; moves to a new page if it would not fit)
@@ -337,6 +383,206 @@ function quote(doc: PDFDocument, d: QuotePdfData): number {
   font(doc, F.serif, 28, C.goldDeep);
   doc.text(formatPence(t.total), M + CW - 190, y, { width: 190, align: 'right', lineBreak: false });
   return page;
+}
+
+/* ------------------------------------------------------------------ package blocks */
+
+export type QuoteBlock =
+  | { kind: 'item'; item: QuoteItem }
+  | { kind: 'package'; main: QuoteItem; inclusions: QuoteItem[] };
+
+/**
+ * Groups rows using the explicit `group` metadata the builder writes when it clones a package preset.
+ * Descriptions are never inspected. Only consecutive rows of one group are joined, so a manual item
+ * between two packages always keeps them apart. An inclusion whose main row has been removed is left
+ * as an ordinary row rather than being attached to the wrong package.
+ */
+export function quoteBlocks(items: QuoteItem[]): QuoteBlock[] {
+  const out: QuoteBlock[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const group = item.group;
+    if (!group || group.role !== 'main') {
+      out.push({ kind: 'item', item });
+      continue;
+    }
+    const inclusions: QuoteItem[] = [];
+    let next = i + 1;
+    while (next < items.length) {
+      const candidate = items[next];
+      const candidateGroup = candidate.group;
+      if (!candidateGroup || candidateGroup.groupId !== group.groupId || candidateGroup.role !== 'inclusion') break;
+      inclusions.push(candidate);
+      next += 1;
+    }
+    out.push({ kind: 'package', main: item, inclusions });
+    i = next - 1;
+  }
+  return out;
+}
+
+/** Geometry of the tinted inclusions panel inside a package block (points). */
+const PKG = {
+  padX: 18,
+  padTop: 15,
+  padBottom: 15,
+  rowGap: 6,
+  tick: 8,
+  tickGap: 10,
+  labelW: 72,
+  eyebrow: 14,
+  noteGap: 10,
+  noteH: 26,
+} as const;
+
+const PKG_HEAD_W = CW - 150;
+const PKG_TEXT_W = CW - PKG.padX * 2 - PKG.tick - PKG.tickGap - PKG.labelW - 12;
+const PKG_NOTE = 'All items included at no extra cost';
+
+/** A small gold tick, baseline-aligned with 9.5pt body text. */
+function tickMark(doc: PDFDocument, x: number, baseline: number) {
+  doc
+    .save()
+    .lineWidth(0.85)
+    .lineCap('round')
+    .lineJoin('round')
+    .strokeColor(C.gold)
+    .moveTo(x, baseline + 2.1)
+    .lineTo(x + 2.5, baseline + 4.7)
+    .lineTo(x + 7.2, baseline - 1.3)
+    .stroke()
+    .restore();
+}
+
+function inclusionHeight(doc: PDFDocument, text: string): number {
+  font(doc, F.sans, 9.5, C.inkSoft);
+  return doc.heightOfString(text, { width: PKG_TEXT_W, lineGap: 2 });
+}
+
+/** Flow hooks the package drawing needs from the page it is laid out on. */
+export interface QuoteFlow {
+  /** y of the bottom-most usable point on a content page. */
+  limit: number;
+  /** Starts a "continued" page and returns the first usable y on it. */
+  nextPage: () => number;
+}
+
+/**
+ * Draws one package: a prominent name and price, then its complimentary inclusions on a warm cream panel.
+ * Long inclusion lists continue onto further pages, each repeating the package name, and the closing note
+ * is only printed once, at the end. Returns the y below the block.
+ */
+function packageBlock(doc: PDFDocument, block: Extract<QuoteBlock, { kind: 'package' }>, startY: number, flow: QuoteFlow): number {
+  const name = clean(block.main.description) || 'Package';
+  font(doc, F.serif, 16, C.ink);
+  const nameH = doc.heightOfString(name, { width: PKG_HEAD_W });
+  const rows = block.inclusions.map((item) => {
+    const text = clean(item.description) || 'Included item';
+    return { item, text, h: inclusionHeight(doc, text) };
+  });
+  const allFree = block.inclusions.length > 0 && block.inclusions.every((i) => i.free);
+  const noteBlockH = allFree ? PKG.noteGap + PKG.noteH : 0;
+  const headH = PKG.eyebrow + nameH + 12;
+
+  const drawHeading = (top: number) => {
+    caps(doc, 'Package', M, top, { size: 7, color: C.goldDeep, spacing: 2.6 });
+    font(doc, F.serif, 16, C.ink);
+    doc.text(name, M, top + PKG.eyebrow, { width: PKG_HEAD_W });
+    const labelY = top + PKG.eyebrow + 2;
+    if (block.main.free) {
+      caps(doc, 'Free', M + CW - PKG_HEAD_W, labelY + 2, { size: 8.5, color: C.goldDeep, spacing: 2, align: 'right', width: PKG_HEAD_W });
+    } else {
+      font(doc, F.sansBold, 13, C.ink);
+      doc.text(formatPence(block.main.pence), M + CW - PKG_HEAD_W, labelY, { width: PKG_HEAD_W, align: 'right', lineBreak: false });
+    }
+  };
+
+  if (!rows.length) {
+    let top = startY;
+    if (top + headH + 8 > flow.limit) top = flow.nextPage();
+    drawHeading(top);
+    // No inclusions yet: close the block like a standalone row so the totals do not crowd the price.
+    const end = top + headH + 8;
+    hairline(doc, M, end, M + CW, C.line);
+    return end + 12;
+  }
+
+  // Panels may use a little more of the page than a plain row would: the extra is still far clear of the
+  // footer, and it keeps a typical package (heading plus eight inclusions) on one page instead of
+  // stranding a single inclusion on the next.
+  const panelLimit = Math.min(flow.limit + 10, H - 104);
+
+  let cursor = startY;
+  let index = 0;
+  let first = true;
+
+  while (index < rows.length) {
+    // Never leave a heading at the foot of a page with no inclusion under it.
+    if (first && cursor + headH + PKG.padTop + PKG.padBottom + rows[0].h > panelLimit) cursor = flow.nextPage();
+
+    const panelTop = cursor + (first ? headH : 22);
+    const avail = panelLimit - PKG.padBottom - (panelTop + PKG.padTop);
+
+    let take = 0;
+    let contentH = 0;
+    for (let i = index; i < rows.length; i += 1) {
+      const isLast = i === rows.length - 1;
+      const add = rows[i].h + (take === 0 ? 0 : PKG.rowGap);
+      if (take > 0 && contentH + add + (isLast ? noteBlockH : 0) > avail) break;
+      contentH += add;
+      take += 1;
+      if (isLast) break;
+    }
+
+    // Balance a split: never leave one lonely inclusion on the following page.
+    if (take > 1 && rows.length - (index + take) === 1) {
+      take -= 1;
+      contentH -= rows[index + take].h + PKG.rowGap;
+    }
+
+    if (first) drawHeading(cursor);
+    else {
+      // The title is editable, so keep a long "— continued" label inside the text column rather than
+      // running into the page decoration.
+      doc.font(F.sansBold).fontSize(7.5);
+      let line = `${name} \u2014 continued`.toUpperCase();
+      while (line.length > 1 && doc.widthOfString(line, { characterSpacing: 2.2 }) > CW) line = line.slice(0, -2).trimEnd() + '\u2026';
+      caps(doc, line, M, cursor, { size: 7.5, color: C.goldDeep, spacing: 2.2, width: CW });
+    }
+
+    const lastChunk = index + take === rows.length;
+    const panelH = PKG.padTop + contentH + (lastChunk ? noteBlockH : 0) + PKG.padBottom;
+    doc.save().roundedRect(M, panelTop, CW, panelH, 3).fill(C.creamDeep).restore();
+
+    let ry = panelTop + PKG.padTop;
+    for (let k = 0; k < take; k += 1) {
+      const row = rows[index + k];
+      const textX = M + PKG.padX + PKG.tick + PKG.tickGap;
+      tickMark(doc, M + PKG.padX, ry + 8.4);
+      para(doc, row.text, textX, ry, { f: F.sans, size: 9.5, color: C.inkSoft, width: PKG_TEXT_W, lineGap: 2 });
+      const labelX = M + CW - PKG.padX - PKG.labelW;
+      if (row.item.free) {
+        caps(doc, 'Included', labelX, ry + 1, { size: 6.5, color: C.goldDeep, spacing: 1.6, align: 'right', width: PKG.labelW });
+      } else {
+        font(doc, F.sansBold, 9.5, C.ink);
+        doc.text(formatPence(row.item.pence), labelX, ry, { width: PKG.labelW, align: 'right', lineBreak: false });
+      }
+      ry += row.h + PKG.rowGap;
+    }
+
+    if (lastChunk && noteBlockH) {
+      const ruleY = ry - PKG.rowGap + PKG.noteGap;
+      hairline(doc, M + PKG.padX, ruleY, M + CW - PKG.padX, C.line, 0.5);
+      caps(doc, PKG_NOTE, M, ruleY + 9, { size: 6.5, color: C.muted, spacing: 1.7, align: 'center', width: CW });
+    }
+
+    cursor = panelTop + panelH + 16;
+    index += take;
+    first = false;
+    if (index < rows.length) cursor = flow.nextPage();
+  }
+
+  return cursor;
 }
 
 function notice(doc: PDFDocument, d: QuotePdfData, pageNo: number) {
