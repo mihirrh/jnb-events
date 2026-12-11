@@ -166,7 +166,12 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   // 4. Inclusions are grouped inside their own package card, never beside individual items.
   expect((await page.locator('#q-rows [data-inclusion]').count()) === 0, tag('no inclusion outside a package card'));
   expect((await card(0).locator('[data-inclusion]').count()) === 8, tag('all inclusions belong to the card'));
-  expect((await card(0).locator('[data-package-name]').innerText()) === '6 Pillar Mandap', tag('card shows the package name'));
+  expect((await card(0).locator('[data-package-name]').inputValue()) === '6 Pillar Mandap', tag('card shows the package name'));
+
+  // The title is editable per quotation without touching the preset or the totals.
+  await card(0).locator('[data-package-name]').fill('6 Pillar Mandap with white flowers');
+  expect((await t('q-subtotal')) === '£2,625.00', tag('editing the package title leaves totals alone'));
+  expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('editing the package title leaves individual items alone'));
 
   // 6. The package price starts blank and is the owner's to type.
   const price = card(0).locator('[data-package-price]');
@@ -228,7 +233,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await page.click('#q-add-package');
   expect((await page.locator('#q-packages [data-package]').count()) === 2, tag('second package card'));
   expect((await card(1).locator('[data-inclusion]').count()) === 0, tag('second package starts with no inclusions'));
-  expect((await card(1).locator('[data-package-name]').innerText()) === '4 Pillar Mandap', tag('second package name'));
+  expect((await card(1).locator('[data-package-name]').inputValue()) === '4 Pillar Mandap', tag('second package name'));
   expect((await card(1).locator('[data-package-price]').inputValue()) === '', tag('second package price starts blank'));
   expect((await card(1).locator('[data-inclusions-empty]').innerText()).includes('No inclusions'), tag('empty package explains it has no inclusions'));
   const cardGroups = await page.locator('#q-packages [data-package]').evaluateAll((els) => els.map((e) => e.dataset.groupId));
@@ -284,6 +289,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await page.locator('#q-packages [data-package]').nth(1).locator('[data-package-price]').fill('1200');
   // A fresh package always starts from the untouched preset, not from an edited quotation.
   expect((await page.locator('#q-packages [data-package]').nth(1).locator('[data-inclusion]').first().locator('[data-desc]').inputValue()) === '6 Ornate Bridal Chairs', tag('package presets unchanged by edits'));
+  expect((await page.locator('#q-packages [data-package]').nth(1).locator('[data-package-name]').inputValue()) === '6 Pillar Mandap', tag('package preset title unchanged by edits'));
   const first = await download();
   expect(first.name === 'JNB-Events-Quotation-priya-raj-patel-14-06-2027.pdf', tag('PDF filename'));
   expect(first.buf.subarray(0, 5).toString() === '%PDF-', tag('package PDF is a PDF'));
