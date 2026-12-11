@@ -397,6 +397,102 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await ctx.close();
 }
 
+// Price validation: GBP amounts accept at most two decimal places. Invalid text is flagged on its own
+// field, never rounded or cleared, totals pause (no silent £0.00), and the PDF cannot be generated.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const t = (id) => page.locator(`#${id}`).innerText();
+  const tag = (m) => `validation: ${m}`;
+  const price1Error = () => page.locator('#q-price-1-error');
+
+  await page.goto(`${BASE}/quote/`);
+  expect(!(await page.locator('#q-download').isDisabled()), tag('download enabled with valid defaults'));
+
+  // Too much precision on a default individual item.
+  await page.fill('#q-price-1', '0.0002');
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === 'true', tag('0.0002 flagged aria-invalid'));
+  expect((await price1Error().innerText()).includes('two decimal places'), tag('0.0002 explains two decimal places'));
+  expect((await t('q-total')) === '—', tag('totals pause instead of showing a rounded figure'));
+  expect(await page.locator('#q-download').isDisabled(), tag('download blocked while invalid'));
+  expect((await t('q-status')).includes('correct the highlighted'), tag('status explains the pause'));
+  await page.locator('#q-desc-1').click();
+  expect((await page.locator('#q-price-1').inputValue()) === '0.0002', tag('invalid text kept exactly as typed on blur'));
+
+  // Negative, alphabetic and malformed amounts.
+  await page.fill('#q-price-1', '-50');
+  expect((await price1Error().innerText()).includes('negative'), tag('negative amount explained'));
+  await page.fill('#q-price-1', 'abc');
+  expect((await price1Error().innerText()).includes('numbers only'), tag('letters explained'));
+  await page.fill('#q-price-1', '12.34.56');
+  expect((await price1Error().innerText()).includes('valid price'), tag('malformed amount explained'));
+  expect((await t('q-total')) === '—', tag('totals still paused'));
+
+  // One penny is valid; one decimal place formats to two on blur.
+  await page.fill('#q-price-1', '0.01');
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === null, tag('0.01 accepted'));
+  expect((await t('q-subtotal')) === '£1,375.01', tag('one penny counted exactly'));
+  await page.fill('#q-price-1', '1250.5');
+  await page.locator('#q-desc-1').click();
+  expect((await page.locator('#q-price-1').inputValue()) === '1250.50', tag('valid value formatted to two decimals on blur'));
+  expect((await t('q-subtotal')) === '£2,625.50', tag('one decimal place counted exactly'));
+  await page.fill('#q-price-1', '1250');
+
+  // Free untick/tick: ticking Free clears the flag and the amount; unticking starts blank, not zero-flagged.
+  await page.fill('#q-price-1', '9.999');
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === 'true', tag('9.999 flagged before Free'));
+  await page.check('#q-rows [data-row]:nth-child(1) [data-free]');
+  expect(await price1Error().isHidden(), tag('Free clears the price error'));
+  expect((await t('q-subtotal')) === '£1,375.00', tag('free item excluded rather than flagged'));
+  await page.uncheck('#q-rows [data-row]:nth-child(1) [data-free]');
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === null, tag('blank price after unticking Free is not an error'));
+  await page.fill('#q-price-1', '1250');
+
+  // Package main price follows the same rules.
+  await page.selectOption('#q-package', 'six-pillar-mandap');
+  await page.click('#q-add-package');
+  const pkg = page.locator('#q-packages [data-package]').first();
+  await pkg.locator('[data-package-price]').fill('10.999');
+  expect((await pkg.locator('[data-package-price]').getAttribute('aria-invalid')) === 'true', tag('package price flagged'));
+  expect((await pkg.locator('[data-package-price-error]').innerText()).includes('two decimal places'), tag('package price explains the problem'));
+  expect((await t('q-total')) === '—', tag('totals paused for package price'));
+  await pkg.locator('[data-package-price]').fill('2000');
+  expect((await t('q-subtotal')) === '£4,625.00', tag('valid package price counted'));
+
+  // A charged inclusion follows the same rules; a free one is not validated.
+  const inclusion = pkg.locator('[data-inclusion]').first();
+  await inclusion.locator('[data-free]').uncheck();
+  await inclusion.locator('[data-price]').fill('9.999');
+  expect((await inclusion.locator('[data-price]').getAttribute('aria-invalid')) === 'true', tag('charged inclusion flagged'));
+  expect((await t('q-total')) === '—', tag('totals paused for inclusion price'));
+  await inclusion.locator('[data-price]').fill('25.50');
+  expect((await t('q-subtotal')) === '£4,650.50', tag('valid inclusion price counted'));
+
+  // The discount percentage is validated before it can reach a total or the PDF.
+  await page.check('#q-discount-on');
+  await page.fill('#q-discount-pct', '150');
+  expect((await page.locator('#q-discount-error').innerText()).includes('between 0 and 100'), tag('discount over 100 explained'));
+  expect((await t('q-total')) === '—', tag('totals paused for bad discount'));
+  expect(await page.locator('#q-download').isDisabled(), tag('download blocked for bad discount'));
+  await page.fill('#q-discount-pct', '10');
+  expect((await t('q-total')) === '£4,185.45', tag('discount applies again once valid'));
+
+  // Editing one field does not flag the others, and the PDF works again once everything is valid.
+  const flagged = await page.locator('#quote-form [aria-invalid="true"]').count();
+  expect(flagged === 0, tag(`no fields flagged once valid (found ${flagged})`));
+  await page.fill('#q-client', 'Priya & Raj Patel');
+  await page.fill('#q-date', '2027-06-14');
+  await page.fill('#q-venue', 'The Grand Hall, Leicester');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#q-download')]);
+  const buf = readFileSync(await file.path());
+  expect(buf.subarray(0, 5).toString() === '%PDF-', tag('PDF downloads again once valid'));
+  expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
+  await ctx.close();
+}
+
 // The package controls must remain usable and overflow-free on a phone.
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
