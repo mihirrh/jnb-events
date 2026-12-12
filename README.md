@@ -36,7 +36,7 @@ npm run dev        # http://localhost:4321
 | `npm run check:layout` | After a build: opens every page in headless Chromium at 390 / 768 / 1024 / 1440 px and reports failed or hidden images, horizontal overflow, small tap targets, console errors and page height. Add `--shots` to save screenshots to `.scratch/shots/`, `--page=/about/` or `--vp=mobile` to narrow it. One-time setup: `npx playwright install chromium`. |
 | `npm run check:fallbacks` | After a build: renders every page with JavaScript off and with reduced motion, and fails if any image or text is hidden. Same Playwright setup as `check:layout`. |
 | `npm run check:quote` | After a build: drives the quote builder in headless Chromium (the separate Packages and Individual items sections, package cards and inclusions, totals, discount and VAT switches, add/remove/restore, real PDF downloads checked for page count) on a phone and a desktop viewport. |
-| `npm run indexnow` | Submits every sitemap URL to IndexNow (Bing, DuckDuckGo, Yandex, Seznam). Use `-- --dry-run` first to inspect the payload. The host comes from `site.config.mjs`. |
+| `npm run indexnow` | Submits sitemap URLs to IndexNow (Bing, DuckDuckGo, Yandex, Seznam): full submission by default, or `-- --changed-since <ref>` for only the pages changed since a git ref. Use `-- --dry-run` first to preview. The host comes from `site.config.mjs`; see "Submit URLs to IndexNow" below. |
 | `npm run images:generate` | Re-creates the placeholder images (not needed once real photos are in) |
 
 ---
@@ -211,9 +211,19 @@ The contact form posts to `/api/enquiry`, a Cloudflare Function that emails the 
 
 The section renders nothing when the token is absent or Instagram is unreachable. A build warning is the only sign that a token has expired, so check the feed occasionally.
 
-### Submit changed URLs to IndexNow
+### Submit URLs to IndexNow
 
-After a deploy, run `npm run indexnow -- --dry-run` to see which URLs would be submitted, then `npm run indexnow` to submit them. The host comes from `site.config.mjs`; the verification key file in `public/` must be live on the domain first. IndexNow is for fast discovery by Bing, DuckDuckGo, Yandex and Seznam - it does not replace Google Search Console.
+IndexNow tells Bing, DuckDuckGo, Yandex and Seznam about new or changed URLs so they can be re-crawled sooner. It does not replace Google Search Console, and an accepted submission is not proof of indexing.
+
+- **Automatically:** the `IndexNow` GitHub workflow runs after Cloudflare Pages deploys a push to `main` (only when `src/` or `public/` changed). It waits for the key file to be live at `https://jnbevents.co.uk/658e10df975e425fb642e40fc446ce9c.txt`, then submits just the pages that push changed (derived from the git diff). Check the run's summary line for submitted/accepted/failed counts.
+- **Manually:** Actions → **IndexNow** → Run workflow, with mode `full` for a whole-sitemap submission or `changed` (optionally with a `changed_since` ref).
+- **From your machine** (after a build, with the key file already deployed):
+  - `npm run indexnow -- --dry-run` — preview exactly what would be sent.
+  - `npm run indexnow` — submit every eligible sitemap URL.
+  - `npm run indexnow -- --changed-since HEAD~1` — submit only pages changed since a ref.
+  - `npm run indexnow -- --full --sitemap-url https://jnbevents.co.uk/sitemap.xml` — full submission from the live sitemap.
+
+Only canonical production URLs are sent (`/quote/`, `/404`, external hosts, query-string variants and duplicates are filtered out; deleted or draft pages are never submitted). The host comes from `site.config.mjs` and the verification key file lives in `public/`. See [`docs/project-intelligence/seo/indexing.md`](docs/project-intelligence/seo/indexing.md) for error codes and troubleshooting (for example `403` usually means the key file is not deployed yet).
 
 ---
 

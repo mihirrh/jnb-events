@@ -63,7 +63,7 @@ jnb-events/
 │   ├── _headers                        # Cloudflare Pages security & caching headers
 │   ├── favicon.svg                     # Brand vector favicon
 │   ├── llms.txt                        # AI crawler structured knowledge summary
-│   └── 3b9f4e2d8c1a7e506f349a8b1c2d3e4f.txt # IndexNow verification key file
+│   └── 658e10df975e425fb642e40fc446ce9c.txt # IndexNow verification key file
 ├── src/
 │   ├── assets/
 │   │   ├── brand/                      # SVG logos (dark, light, horizontal, emblem)
@@ -212,7 +212,7 @@ All pages must embed valid, accurate Schema.org JSON-LD:
 
 ### 5.3 Crawlers, IndexNow & AI Discovery
 - **Robots.txt** (`src/pages/robots.txt.ts`): Explicit rules welcoming search engines (`Googlebot`, `Bingbot`, `DuckDuckBot`, `Applebot`) and AI search/citation bots (`PerplexityBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `Claude-Web`, `GPTBot`, `Google-Extended`).
-- **IndexNow Protocol**: Verification token deployed at root (`3b9f4e2d8c1a7e506f349a8b1c2d3e4f.txt`). Automated batch submission script (`scripts/indexnow.mjs`) submits all sitemap URLs to `https://api.indexnow.org/indexnow`.
+- **IndexNow Protocol**: Verification key file deployed at root (`658e10df975e425fb642e40fc446ce9c.txt` — public by design). `scripts/indexnow.mjs` submits eligible canonical sitemap URLs (or only pages changed since a git ref) in batches to `https://api.indexnow.org/IndexNow`, with retries on 429/5xx; the `IndexNow` GitHub workflow runs it automatically after production deploys.
 - **AI Knowledge File** (`public/llms.txt`): Structured markdown summary of business entities, service offerings, equipment kit specifications, and FAQs for LLM ingestion.
 
 ---
@@ -244,7 +244,7 @@ npm run build
 # 5. Full automated verification (types + build + audit)
 npm run verify
 
-# 6. IndexNow submission
+# 6. IndexNow submission (full sitemap; use -- --dry-run to preview, -- --changed-since <ref> for changed pages only)
 npm run indexnow
 ```
 

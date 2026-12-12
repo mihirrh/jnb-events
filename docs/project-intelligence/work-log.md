@@ -2,6 +2,14 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-12 — IndexNow: rotated key, hardened submission script, post-deploy automation
+
+- Rotated the IndexNow key to `658e10df975e425fb642e40fc446ce9c`: the old `public/3b9f4e2d….txt` is deleted and the new file contains exactly the key (32 bytes, no newline), so it serves at `https://jnbevents.co.uk/658e10df975e425fb642e40fc446ce9c.txt` after deploy. IndexNow keys are public by design; the script never logs the key value.
+- Rewrote `scripts/indexnow.mjs` (Node standard library only): discovers URLs from `dist/sitemap.xml` or `--sitemap-url`, keeps only canonical https URLs on the `site.config.mjs` host (excluding `/quote/`, `/404`, other hosts and query/fragment variants), de-duplicates, batches at 10,000, always sends `keyLocation`, and retries 429/5xx with backoff (honouring `Retry-After`). Logs discovered/eligible/submitted/accepted/failed and per-batch statuses; exits non-zero if any batch fails, and refuses to submit from a local build whose key file does not match. `--changed-since <ref>` maps the git diff to affected pages (content → its page + listing index; templates/lib → full sitemap; deleted or draft projects never submitted).
+- Added `.github/workflows/indexnow.yml`: on pushes to `main` touching `src/`/`public/` it waits for the key file to be live on production (Cloudflare Pages deploys independently of Actions), then submits only the changed pages; `workflow_dispatch` supports manual `changed` and `full` runs. Submission failures fail the workflow loudly but cannot break the completed deploy.
+- Verified against a local mock endpoint (429-then-202 retry recovery, 403 visible failure, payload/filter/dedupe assertions), a temporary one-file commit proving changed-mode selects exactly that service page + index, local HTTP 200 + exact body for the key file, and the existing build/audit/SEO gates. Acceptance by IndexNow is treated as a discovery request only, never as proof of indexing.
+- Updated `seo/indexing.md`, `README.md`, `MASTER_PROMPT.md` and the work log.
+
 ## 2026-12-11 — Astro 7.5.0
 
 - Upgraded `astro` from `7.4.14` to `7.5.0` with **npm** (`npm install astro@7.5.0`), because the repository is npm-managed (`package-lock.json`, CI runs `npm ci`). `package-lock.json` was regenerated and the Astro compiler, shiki and rolldown dependency chain moved with it; nothing outside Astro's tree changed.
