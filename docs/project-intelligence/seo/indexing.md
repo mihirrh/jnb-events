@@ -48,14 +48,27 @@ Do not add a static `public/robots.txt`; it would shadow the endpoint.
 
 ## IndexNow
 
-`scripts/indexnow.mjs` submits every sitemap URL to `https://api.indexnow.org/indexnow` using the key file in `public/`. The host comes from `site.config.mjs`.
+IndexNow notifies participating engines (Bing, DuckDuckGo, Yandex, Seznam) that URLs changed, so they can re-crawl sooner. It is a discovery request, **not** proof of indexing, and does not replace Google Search Console.
+
+- **Key file:** `public/658e10df975e425fb642e40fc446ce9c.txt` is copied verbatim into every build and served at `https://jnbevents.co.uk/658e10df975e425fb642e40fc446ce9c.txt`. IndexNow keys are public by design (the file is how ownership is proven) — they are not secrets, but the script never prints the key value itself. To rotate the key: replace the file, update `KEY` in `scripts/indexnow.mjs` (the script also refuses to submit from a local build whose `dist/` key file does not match), deploy, then submit.
+- **Script:** `scripts/indexnow.mjs` (standard library only) reads the sitemap (`dist/sitemap.xml` after a build, or `--sitemap-url`), keeps only canonical https URLs on the `site.config.mjs` host (dropping `/quote/`, `/404`, other hosts, query/fragment variants and duplicates), and POSTs batches of at most 10,000 to `https://api.indexnow.org/IndexNow` with `keyLocation` on every payload. HTTP 429 and 5xx are retried with backoff (honouring `Retry-After`, capped); other errors fail visibly with the status and a hint. Logs show discovered/eligible/submitted/accepted/failed counts and per-batch statuses. Exit code is non-zero when any batch ultimately fails.
+- **Changed-only mode:** `--changed-since <git-ref>` diffs that ref against `HEAD` and maps changed files to the pages they affect (service/area/project content → its page plus the listing index; templates, layouts, components and lib code → the whole sitemap; deleted or draft (`published: false`) projects are never submitted). It works from git rather than the live sitemap, so it stays correct while a deploy is still rolling out.
+- **Automation:** `.github/workflows/indexnow.yml` runs on pushes to `main` that touch `src/` or `public/` (docs-only pushes skip it). Cloudflare Pages deploys on push independently, so the workflow first polls the production key file until the new deploy is serving it (up to ~9 minutes), then submits the pages changed by that push (`github.event.before` → `HEAD`) from the production sitemap. A failed submission fails the workflow run — loudly — but cannot break the already-completed deployment. Because the key file is live from the previous deploy on later pushes, the wait may pass immediately; the git-derived URLs do not depend on sitemap freshness, and engines fetch pages asynchronously, so a submission landing a minute before the deploy finishes is harmless.
 
 ```bash
-npm run indexnow -- --dry-run   # inspect the payload first
-npm run indexnow                # submit
+npm run indexnow -- --dry-run                                  # preview a full submission (after a build)
+npm run indexnow                                               # full submission from dist/sitemap.xml
+npm run indexnow -- --changed-since HEAD~1                     # only pages changed since a ref
+npm run indexnow -- --full --sitemap-url https://jnbevents.co.uk/sitemap.xml   # full, from the live sitemap
 ```
 
-IndexNow covers Bing, DuckDuckGo, Yandex and Seznam. It does **not** replace Google Search Console.
+Manual full submission: Actions → **IndexNow** → Run workflow → mode `full` (or the commands above after confirming the deploy is live). Manual changed submission: same workflow with mode `changed` and an optional `changed_since` ref.
+
+Verify after a run: the workflow log summary line (`submitted / accepted / failed`), `curl -i https://jnbevents.co.uk/658e10df975e425fb642e40fc446ce9c.txt` returning `200` with the key as the whole body, and — for actual indexing evidence — Bing Webmaster Tools / Google Search Console, never the submission response alone.
+
+Common API responses: `200`/`202` accepted for discovery · `400` malformed payload or URL/host mismatch · `401` key not accepted (key/config mismatch) · `403` key file not verifiable at `keyLocation` (usually not deployed yet) · `404` wrong endpoint · `422` URL not valid for the host · `429` rate limited (the script backs off and retries).
+
+Removed pages: IndexNow has no delete operation. Deleted URLs are simply no longer submitted (changed mode maps deletions to their listing index, never to the deleted page); engines drop the URL after crawling the resulting `404`/`301`.
 
 ## Search consoles
 

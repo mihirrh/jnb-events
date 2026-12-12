@@ -1,0 +1,73 @@
+name: IndexNow
+
+# Notifies IndexNow-participating search engines (Bing, DuckDuckGo, Yandex, Seznam) about
+# published URL changes after Cloudflare Pages deploys main. Submissions are a discovery
+# request only — never proof of indexing.
+#
+# Pushes submit just the pages whose content changed (git-derived, see scripts/indexnow.mjs),
+# after waiting for the new deploy's key file to be reachable at the production root.
+# Manual runs can force a full-sitemap submission.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'astro.config.mjs'
+      - 'site.config.mjs'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'full = submit every sitemap URL; changed = only pages changed since the ref below'
+        type: choice
+        options: [changed, full]
+        default: changed
+      changed_since:
+        description: 'Git ref for changed mode (default: HEAD~1)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Queue submissions rather than cancelling one mid-flight; the site deploy itself is unaffected.
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history so --changed-since can diff against the pushed-from ref
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      # The script itself uses only the Node standard library — no npm ci needed here.
+      - name: Wait for the production deploy
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          KEY_FILE="$(ls public/[0-9a-f]*.txt | head -n1)"
+          KEY_URL="https://jnbevents.co.uk/$(basename "$KEY_FILE")"
+          for attempt in $(seq 1 27); do
+            if curl --silent --fail --max-time 15 "$KEY_URL" | grep -qx "$(cat "$KEY_FILE")"; then
+              echo "Key file live at $KEY_URL (attempt $attempt)."
+              exit 0
+            fi
+            echo "Deploy not visible yet (attempt $attempt/27); waiting 20s…"
+            sleep 20
+          done
+          echo "::warning::Production deploy did not become visible within ~9 minutes; submitting anyway (the changed page URLs come from git, not the live sitemap)."
+      - name: Submit changed URLs (push)
+        if: github.event_name == 'push'
+        run: node scripts/indexnow.mjs --changed-since "${{ github.event.before }}" --sitemap-url https://jnbevents.co.uk/sitemap.xml
+      - name: Submit changed URLs (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'changed'
+        run: node scripts/indexnow.mjs --changed-since "${inputs.changed_since || 'HEAD~1'}" --sitemap-url https://jnbevents.co.uk/sitemap.xml
+      - name: Submit full sitemap (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
+        run: node scripts/indexnow.mjs --full --sitemap-url https://jnbevents.co.uk/sitemap.xml
