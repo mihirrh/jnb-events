@@ -46,7 +46,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      # The script itself uses only the Node standard library — no npm ci needed here.
+          cache: npm
+      # Build locally and submit from dist/sitemap.xml: fetching the production sitemap from a
+      # GitHub Actions runner gets a Cloudflare 403 bot challenge, whereas a local build cannot.
+      - run: npm ci
+      - run: npm run build
       - name: Wait for the production deploy
         if: github.event_name == 'push'
         shell: bash
@@ -64,10 +68,10 @@ jobs:
           echo "::warning::Production deploy did not become visible within ~9 minutes; submitting anyway (the changed page URLs come from git, not the live sitemap)."
       - name: Submit changed URLs (push)
         if: github.event_name == 'push'
-        run: node scripts/indexnow.mjs --changed-since "${{ github.event.before }}" --sitemap-url https://jnbevents.co.uk/sitemap.xml
+        run: node scripts/indexnow.mjs --changed-since "${{ github.event.before }}"
       - name: Submit changed URLs (manual)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'changed'
-        run: node scripts/indexnow.mjs --changed-since "${inputs.changed_since || 'HEAD~1'}" --sitemap-url https://jnbevents.co.uk/sitemap.xml
+        run: node scripts/indexnow.mjs --changed-since "${inputs.changed_since || 'HEAD~1'}"
       - name: Submit full sitemap (manual)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
-        run: node scripts/indexnow.mjs --full --sitemap-url https://jnbevents.co.uk/sitemap.xml
+        run: node scripts/indexnow.mjs --full

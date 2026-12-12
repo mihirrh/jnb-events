@@ -2,6 +2,10 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-12 — IndexNow workflow: submit from a local build, not the production sitemap
+
+- The first automated run after merging the IndexNow branch failed with `Fetching sitemap https://jnbevents.co.uk/sitemap.xml returned HTTP 403`: Cloudflare answers the script's fetch from GitHub Actions datacenter IPs with a bot challenge (the same fetch succeeds with curl/Node from a residential connection, and the workflow's key-file poll with curl passed). The workflow now runs `npm ci` + `npm run build` and submits from the generated `dist/sitemap.xml`, so CI never fetches production. The script's `--sitemap-url` fetch also sends a browser-like `User-Agent`/`Accept` for manual use.
+
 ## 2026-12-12 — IndexNow: rotated key, hardened submission script, post-deploy automation
 
 - Rotated the IndexNow key to `658e10df975e425fb642e40fc446ce9c`: the old `public/3b9f4e2d….txt` is deleted and the new file contains exactly the key (32 bytes, no newline), so it serves at `https://jnbevents.co.uk/658e10df975e425fb642e40fc446ce9c.txt` after deploy. IndexNow keys are public by design; the script never logs the key value.
