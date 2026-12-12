@@ -60,7 +60,15 @@ function eligible(raw) {
 async function discover() {
   let xml;
   if (sitemapUrl) {
-    const res = await fetch(sitemapUrl);
+    // A browser-like UA: Cloudflare commonly answers scripted low-entropy fetches (especially from
+    // datacenter IPs such as GitHub Actions) with a 403 bot challenge. CI builds the site and uses
+    // dist/sitemap.xml instead of fetching production — see .github/workflows/indexnow.yml.
+    const res = await fetch(sitemapUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'application/xml,text/xml;q=0.9,*/*;q=0.8',
+      },
+    });
     if (!res.ok) throw new Error(`Fetching sitemap ${sitemapUrl} returned HTTP ${res.status}.`);
     xml = await res.text();
   } else {
@@ -116,7 +124,7 @@ function pathsFor(file, status) {
   if (file === 'public/_headers' || file === 'public/_redirects') return all;
   if (file.startsWith('src/pages/robots.txt') || file.startsWith('src/pages/llms.txt')) return none;
   if (/^(src\/(layouts|components|lib)\/|src\/pages\/|src\/content\.config\.ts|astro\.config\.mjs|site\.config\.mjs|src\/data\/)/.test(file)) return all;
-  if (/^(src\/styles\/|src\/assets\/|public\/|scripts\/|docs\/|\.github\/|README\.md|package(-lock)?\.json$)/.test(file)) return none;
+  if (/^(src\/styles\/|src\/assets\/|public\/|scripts\/|docs\/|\.github\/|[^/]+\.md|package(-lock)?\.json$)/.test(file)) return none;
   return all; // Unknown territory: submit the whole sitemap rather than guess.
 }
 
