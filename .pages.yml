@@ -398,6 +398,8 @@ content:
       - { name: order, label: Order on site (1 = first), type: number, required: true }
       - { name: summary, label: Short summary (cards and search results), type: text, required: true, options: { maxlength: 220 } }
       - { name: lead, label: Intro paragraph (top of the service page), type: text, required: true }
+      - { name: heroEyebrow, label: Hero eyebrow (optional, overrides the shared service eyebrow), type: string }
+      - { name: heroNote, label: Hero location note (optional, defaults to the shared service-area note), type: text }
       - { name: image, label: Main photo, type: image, required: true, options: { path: src/assets/media/services } }
       - { name: imageAlt, label: Main photo description (alt text), type: string, required: true }
       - { name: secondImage, label: Second photo (optional), type: image, options: { path: src/assets/media/services } }
