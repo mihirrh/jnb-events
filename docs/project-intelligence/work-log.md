@@ -2,6 +2,17 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-14 — DJ & Entertainment service page SEO optimisation
+
+- Retargeted `/services/dj-and-entertainment/` at Indian DJ hire in Leicester (title 59 chars; H1 "Indian & Asian Wedding DJ Hire in Leicester") with hero, "What we offer", intro, playlist and audio copy rewritten around Indian/Asian/Desi/Punjabi/Bollywood DJ hire, weddings, birthdays/private parties and the music genres played. Layout, styling, images, CTAs and URL are unchanged.
+- The supplied meta description draft was 187 characters, over the enforced 170 cap, so it was tightened to 169 characters with the same meaning. Both hero image alts were replaced with the supplied descriptions.
+- FAQs expanded from three to six (Leicester coverage, genres, birthday/private hire, areas covered, microphones/lighting, LED dance floors/effects) using the supplied questions and answers, with "corporate events" added to the party-hire answer so that service is explicitly covered. The existing FAQPage schema pattern is unchanged.
+- Structured data needed no new types: the template already emits Service (provider reusing the site `#business` entity, `areaServed` from settings), BreadcrumbList (Home → Services → DJ & Entertainment) and FAQPage, plus LocalBusiness from the layout. The Service description follows the new meta description.
+- Added optional per-service `heroEyebrow`/`heroNote` frontmatter (schema, Pages CMS fields, template with fallbacks to the previous shared strings) so this page can state its East Midlands coverage without changing any other service page. Verified the fallback still renders on another service page.
+- Added three contextual internal links from the body copy to existing pages only: Areas index, Dance Floor & Lighting, and Packages. No DJ-specific area pages exist (area pages are mandap/décor), so city names in copy are not linked to mismatched mandap pages.
+- Verified with `astro check`, build (47 pages), `audit-dist`, `seo-verify`, `check:fallbacks`, built-output metadata/schema inspection and desktop/phone screenshots. `check:layout --page=/services/dj-and-entertainment/` reports only page-height budgets (the mandated extra FAQs/copy make the page taller), with no overflow, hidden-image, tap-target or console problems.
+- Note: "over a decade of experience" was already claimed in the previous page copy and is retained from that owner-approved text, not newly introduced.
+
 ## 2026-12-12 — IndexNow workflow: submit from a local build, not the production sitemap
 
 - The first automated run after merging the IndexNow branch failed with `Fetching sitemap https://jnbevents.co.uk/sitemap.xml returned HTTP 403`: Cloudflare answers the script's fetch from GitHub Actions datacenter IPs with a bot challenge (the same fetch succeeds with curl/Node from a residential connection, and the workflow's key-file poll with curl passed). The workflow now runs `npm ci` + `npm run build` and submits from the generated `dist/sitemap.xml`, so CI never fetches production. The script's `--sitemap-url` fetch also sends a browser-like `User-Agent`/`Accept` for manual use.
