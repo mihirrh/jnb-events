@@ -2,6 +2,12 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-14 — npm audit: force patched css-what via overrides
+
+- `npm audit` reported 4 moderate vulnerabilities, all in Astro's transitive tree: `astro → svgo@4.1.0 → css-select@6.0.0/css-what@7.0.0`, with three advisories against `css-what` (fixed in 8.1.0). `svgo` 4.1.0 pins `css-select ^6.0.0` and `css-what ^7.0.0`, and even the latest Astro (7.5.1) still pins `svgo ^4.1.0`, so no in-range update exists; the audit tool's suggested "fix" — downgrading Astro to 5.15.9 — was rejected.
+- Added a root npm override (`"css-what": "^8.1.0"` in `package.json`) and regenerated the lockfile. The entire lockfile diff is that one package (7.0.0 → 8.1.0). Verified with a clean `npm ci` (`found 0 vulnerabilities`), a functional `svgo.optimize` check exercising CSS-selector handling, `astro check`, a 47-page build, `audit-dist`, `seo-verify` and `check:quote`.
+- Remove the override once Astro's `svgo` allows `css-what ^8` natively.
+
 ## 2026-12-12 — IndexNow workflow: submit from a local build, not the production sitemap
 
 - The first automated run after merging the IndexNow branch failed with `Fetching sitemap https://jnbevents.co.uk/sitemap.xml returned HTTP 403`: Cloudflare answers the script's fetch from GitHub Actions datacenter IPs with a bot challenge (the same fetch succeeds with curl/Node from a residential connection, and the workflow's key-file poll with curl passed). The workflow now runs `npm ci` + `npm run build` and submits from the generated `dist/sitemap.xml`, so CI never fetches production. The script's `--sitemap-url` fetch also sends a browser-like `User-Agent`/`Accept` for manual use.
