@@ -38,7 +38,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^24.19.2",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "typescript": "^6.0.3"
   },
   "description": "Website for JNB Events - wedding and event décor, DJ and mandaps in Leicester",
