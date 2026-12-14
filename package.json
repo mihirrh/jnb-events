@@ -41,6 +41,9 @@
     "playwright": "^1.65.2",
     "typescript": "^6.0.3"
   },
+  "overrides": {
+    "css-what": "^8.1.0"
+  },
   "description": "Website for JNB Events - wedding and event décor, DJ and mandaps in Leicester",
   "private": true
 }
