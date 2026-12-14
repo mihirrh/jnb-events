@@ -226,6 +226,10 @@ const services = defineCollection({
       summary: z.string().max(220),
       /** Larger intro paragraph on the service page. */
       lead: z.string(),
+      /** Optional hero eyebrow line. Defaults to the shared "Based in … · Serving UK Venues". */
+      heroEyebrow: z.string().optional(),
+      /** Optional location note under the hero buttons. Defaults to the shared service-area note. */
+      heroNote: z.string().optional(),
       image: image(),
       imageAlt: z.string().min(3),
       secondImage: image().optional(),
