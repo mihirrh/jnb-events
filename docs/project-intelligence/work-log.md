@@ -2,6 +2,20 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-21 — Quote builder: price required unless Free; discount unticked by default
+
+- Cherry-picked the unmerged strict-price-validation work (`035ce59`, `a513a46`, `500f7d0` from `feat/quote-price-validation`) onto this branch — resolving test/work-log conflicts by keeping both branches' blocks — so the two-decimal GBP validation and the unticked-by-default discount switch (`quote.yaml` `discount.enabled: false`) now ship with the BASIC DJ PACKAGE preset. `feat/quote-price-validation` is superseded by this branch and can be deleted once merged.
+- Tightened the blank-price rule at the owner's request: `priceInputError` now rejects an empty field, and the builder shows field-specific guidance ("Enter a price, or tick Free…" on rows; "Enter the package price…" on package cards). This applies across the whole quote page — default and added individual items, package prices and charged inclusions. An explicit £0.00 remains valid; Free rows are disabled/cleared and skipped. A freshly added package or line item therefore pauses totals and blocks the PDF until priced or freed, instead of silently counting as £0.
+- Updated `check-quote.mjs` expectations that assumed blank meant £0 (totals now pause), added explicit-£0.00 acceptance assertions, and verified with `astro check`, `astro build` (47 pages) and `check:quote`.
+- Updated `business-rules.md`, `README.md` and the work log.
+
+## 2026-12-21 — Quote builder: BASIC DJ PACKAGE preset
+
+- Added a third package preset, `basic-dj-package` ("BASIC DJ PACKAGE"), to `src/data/quote-packages.ts` with seven complimentary inclusions: digital sound system (2 bass bins/2 tops), basic DJ booth, 4x moving-head disco lights, Pioneer DDJ-FLX10 deck, 2x cordless microphones, haze machine, and professional DJ.
+- As with the mandap presets, the definition carries no price: the owner types £750 in the package price field per quotation, and the title remains editable per quotation. Preset definitions are never modified by editing a quotation.
+- Extended `scripts/check-quote.mjs`: the preset is offered in the dropdown, starts with a blank price and seven free/disabled inclusions with the exact descriptions, adds £750 to the subtotal when priced, and paginates correctly in the PDF.
+- Verified with `astro check`, `astro build` (47 pages) and `check:quote`.
+
 ## 2026-12-14 — DJ & Entertainment service page SEO optimisation
 
 - Retargeted `/services/dj-and-entertainment/` at Indian DJ hire in Leicester (title 59 chars; H1 "Indian & Asian Wedding DJ Hire in Leicester") with hero, "What we offer", intro, playlist and audio copy rewritten around Indian/Asian/Desi/Punjabi/Bollywood DJ hire, weddings, birthdays/private parties and the music genres played. Layout, styling, images, CTAs and URL are unchanged.
@@ -24,6 +38,15 @@ A concise record of significant changes. This is not a copy of the Git history; 
 - Added `.github/workflows/indexnow.yml`: on pushes to `main` touching `src/`/`public/` it waits for the key file to be live on production (Cloudflare Pages deploys independently of Actions), then submits only the changed pages; `workflow_dispatch` supports manual `changed` and `full` runs. Submission failures fail the workflow loudly but cannot break the completed deploy.
 - Verified against a local mock endpoint (429-then-202 retry recovery, 403 visible failure, payload/filter/dedupe assertions), a temporary one-file commit proving changed-mode selects exactly that service page + index, local HTTP 200 + exact body for the key file, and the existing build/audit/SEO gates. Acceptance by IndexNow is treated as a discovery request only, never as proof of indexing.
 - Updated `seo/indexing.md`, `README.md`, `MASTER_PROMPT.md` and the work log.
+
+## 2026-12-11 — Quote builder: strict GBP price validation, discount off by default
+
+- Typed prices previously went through `parseFloat` + `Math.round`, so `0.0002` silently became £0.00 and `12.345` became £12.35. `src/lib/quote.ts` now exports `priceInputError` (a human message or `null`) and a strict `parsePence` that returns `null` for anything invalid and builds pence digit-by-digit from the typed text — no floating-point rounding anywhere. Accepted: whole pounds, one or two decimal places, `0`, `0.01`, an optional £ sign and thousand separators. Rejected: more than two decimal places, negatives, letters, exponents and malformed numbers. `calculate()` throws on non-integer/negative pence instead of clamping.
+- The builder validates every monetary field on each keystroke — default and added individual items, package prices, charged inclusions (free/disabled rows are skipped) and the discount percentage — using the same fields and styling, now with `maxlength="12"`, `aria-invalid`, an `aria-describedby` error line under the field, and the typed text left untouched on blur. Valid values still format to two decimals on blur.
+- While anything is invalid the summary shows dashes rather than a silently-zeroed total, the Download PDF button is disabled, and the click handler re-validates and focuses the first bad field, so no PDF can be built from invalid money. Removed inclusions now restore their raw typed text and are re-validated, instead of a parsed amount.
+- The discount switch now starts unticked (`quote.yaml` `discount.enabled: false`); calculation order is unchanged (subtotal → discount → VAT).
+- Extended `scripts/check-quote.mjs` with a validation block (precision, negative, letters, malformed, one penny, blur formatting, Free interaction, package price, charged inclusion, discount percentage, PDF recovery), updated the totals that assumed a default-on discount, and verified `astro check`, `astro build` (47 pages) and `check:quote`.
+- Updated `business-rules.md`, `README.md` and the work log.
 
 ## 2026-12-11 — Astro 7.5.0
 

@@ -23,7 +23,7 @@ items:
     price: 75
     free: false
 discount:
-  enabled: true
+  enabled: false
   percent: 10
 vat:
   enabled: false

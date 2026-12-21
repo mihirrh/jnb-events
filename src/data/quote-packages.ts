@@ -43,6 +43,19 @@ export const QUOTE_PACKAGES = [
     name: '4 Pillar Mandap',
     inclusions: [],
   },
+  {
+    id: 'basic-dj-package',
+    name: 'BASIC DJ PACKAGE',
+    inclusions: [
+      'Digital Sound System - 2 Bass Bin/2 Top Speakers',
+      'Basic DJ Booth',
+      '4x Moving Head Disco Lights',
+      '1x Pioneer DDJ FLX10 Professional DJ Deck',
+      '2x Professional Cordless Microphones',
+      '1x Haze Machine',
+      '1x Professional DJ',
+    ],
+  },
 ] as const satisfies readonly QuotePackage[];
 
 export type QuotePackageId = (typeof QUOTE_PACKAGES)[number]['id'];

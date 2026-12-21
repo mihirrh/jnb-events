@@ -45,18 +45,57 @@ export interface QuoteTotals {
 const clampPercent = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0);
 
 export function calculate(items: QuoteItem[], s: QuoteSwitches): QuoteTotals {
-  const subtotal = items.reduce((sum, i) => sum + (i.free ? 0 : Math.max(0, Math.round(i.pence))), 0);
+  // Defence in depth: pence must already be whole numbers (parsePence guarantees this). Anything else is a
+  // programming error, never something to round, clamp or silently treat as £0.00.
+  for (const i of items) {
+    if (!i.free && (!Number.isSafeInteger(i.pence) || i.pence < 0)) {
+      throw new Error(`Invalid price amount for "${i.description || 'item'}": prices must be whole pence of £0.00 or more.`);
+    }
+  }
+  const subtotal = items.reduce((sum, i) => sum + (i.free ? 0 : i.pence), 0);
   const discount = s.discountEnabled ? Math.round((subtotal * clampPercent(s.discountPercent)) / 100) : 0;
   const afterDiscount = subtotal - discount;
   const vat = s.vatEnabled ? Math.round((afterDiscount * clampPercent(s.vatRate)) / 100) : 0;
   return { subtotal, discount, afterDiscount, vat, total: afterDiscount + vat };
 }
 
-/** Typed text such as "£1,250", "1250.5" or "1 250" -> pence. Anything unreadable becomes 0. */
-export function parsePence(input: string): number {
-  const cleaned = input.replace(/[£\s,]/g, '');
-  const n = Number.parseFloat(cleaned);
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+/**
+ * Why a typed price is not acceptable GBP, or `null` when it is. A blank field is an error at this layer:
+ * on a row that is not ticked Free, a price must be entered explicitly — £0.00 is a valid deliberate
+ * entry, but silence is not. (The builder skips this check entirely for Free/disabled fields.) Anything
+ * typed must be a whole number of pounds with at most two decimal places — excess precision is rejected
+ * outright and never rounded or truncated into a different amount.
+ */
+export function priceInputError(input: string): string | null {
+  if (input.trim() === '') return 'Enter a price of £0.00 or more.';
+  const typed = input.trim().replace(/^£\s*/, '');
+  if (typed === '') return 'Enter a valid price, for example 1250.00.';
+  if (typed.startsWith('-')) return 'Enter a price of £0.00 or more — negative amounts are not allowed.';
+  const cleaned = typed.replace(/[\s,]/g, '');
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) {
+    return /[a-z]/i.test(cleaned)
+      ? 'Enter a price using numbers only, for example 1250.00.'
+      : 'Enter a valid price, for example 1250.00.';
+  }
+  const fraction = cleaned.split('.')[1] ?? '';
+  if (fraction.length > 2) return 'Use at most two decimal places (pennies), for example 1250.55.';
+  const whole = cleaned.split('.')[0] || '0';
+  if (BigInt(whole) > BigInt(Number.MAX_SAFE_INTEGER) / 100n) return 'Enter a smaller price.';
+  return null;
+}
+
+/**
+ * Typed text such as "£1,250", "1250.5" or "1 250" -> pence, built digit by digit so no floating-point
+ * rounding ever happens. Returns `null` for anything invalid, including a blank field (see
+ * `priceInputError`); an explicit "0"/"0.00" returns 0. Callers must not silently substitute a value
+ * for `null` in totals or the PDF.
+ */
+export function parsePence(input: string): number | null {
+  if (priceInputError(input)) return null;
+  const cleaned = input.trim().replace(/^£\s*/, '').replace(/[\s,]/g, '');
+  const [wholePart = '', fractionPart = ''] = cleaned.split('.');
+  const pence = BigInt(wholePart || '0') * 100n + BigInt((fractionPart + '00').slice(0, 2));
+  return pence <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(pence) : null;
 }
 
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
