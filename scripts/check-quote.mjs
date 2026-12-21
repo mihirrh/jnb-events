@@ -148,6 +148,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect(options[0].includes('Select a package'), tag(`placeholder option (${options[0]})`));
   expect(options.includes('6 Pillar Mandap'), tag('6 Pillar Mandap is offered'));
   expect(options.includes('4 Pillar Mandap'), tag('4 Pillar Mandap is offered'));
+  expect(options.includes('BASIC DJ PACKAGE'), tag('BASIC DJ PACKAGE is offered'));
 
   // Selecting a package alone, or pressing Add with nothing selected, must not add anything.
   await page.click('#q-add-package');
@@ -343,6 +344,55 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect((await page.locator('#q-rows [data-row]').count()) === 7, tag('individual items unaffected by emptying packages'));
   expect((await t('q-subtotal')) === '£2,675.00', tag('subtotal falls back to individual items only'));
 
+  expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
+  await ctx.close();
+}
+
+// The BASIC DJ PACKAGE preset: seven complimentary inclusions, blank price (the owner types £750).
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const t = (id) => page.locator(`#${id}`).innerText();
+  const tag = (m) => `basic-dj: ${m}`;
+
+  await page.goto(`${BASE}/quote/`);
+  await page.selectOption('#q-package', 'basic-dj-package');
+  await page.click('#q-add-package');
+  const card = page.locator('#q-packages [data-package]').first();
+  expect((await page.locator('#q-packages [data-package]').count()) === 1, tag('one package card'));
+  expect((await card.locator('[data-package-name]').inputValue()) === 'BASIC DJ PACKAGE', tag('card shows the package name'));
+  expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('package did not enter individual items'));
+  expect((await card.locator('[data-inclusion]').count()) === 7, tag('seven inclusions in the card'));
+  const expected = [
+    'Digital Sound System - 2 Bass Bin/2 Top Speakers',
+    'Basic DJ Booth',
+    '4x Moving Head Disco Lights',
+    '1x Pioneer DDJ FLX10 Professional DJ Deck',
+    '2x Professional Cordless Microphones',
+    '1x Haze Machine',
+    '1x Professional DJ',
+  ];
+  for (let i = 0; i < expected.length; i += 1) {
+    const row = card.locator('[data-inclusion]').nth(i);
+    expect((await row.locator('[data-desc]').inputValue()) === expected[i], tag(`inclusion ${i + 1} description`));
+    expect(await row.locator('[data-free]').isChecked(), tag(`inclusion ${i + 1} is free`));
+    expect(await row.locator('[data-price]').isDisabled(), tag(`inclusion ${i + 1} price disabled`));
+  }
+  expect((await card.locator('[data-package-price]').inputValue()) === '', tag('package price starts blank'));
+  expect((await t('q-subtotal')) === '£2,625.00', tag('free inclusions add zero before pricing'));
+  await card.locator('[data-package-price]').fill('750');
+  expect((await t('q-subtotal')) === '£3,375.00', tag('£750 package price joins the subtotal'));
+  await page.fill('#q-client', 'Priya & Raj Patel');
+  await page.fill('#q-date', '2027-06-14');
+  await page.fill('#q-venue', 'The Grand Hall, Leicester');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#q-download')]);
+  const buf = readFileSync(await file.path());
+  const pages = (buf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+  expect(buf.subarray(0, 5).toString() === '%PDF-', tag('PDF is a PDF'));
+  expect(pages >= 5, tag(`package PDF paginates (found ${pages} pages)`));
   expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
   await ctx.close();
 }
