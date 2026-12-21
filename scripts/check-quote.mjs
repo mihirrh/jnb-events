@@ -40,15 +40,18 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await page.goto(`${BASE}/quote/`);
   expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('expected 6 starting rows'));
   expect((await t('q-subtotal')) === '£2,625.00', tag('start subtotal'));
-  expect((await t('q-total')) === '£2,362.50', tag('start total with 10% discount'));
+  expect((await t('q-total')) === '£2,625.00', tag('start total with discount off by default'));
   expect(await page.locator('#q-vat-row').isHidden(), tag('VAT row hidden at start'));
+  expect(!(await page.locator('#q-discount-on').isChecked()), tag('discount unticked by default'));
+  expect(await page.locator('#q-discount-pct').isDisabled(), tag('discount percent disabled by default'));
 
-  // VAT on: 20% of the discounted price
+  // VAT on: 20% of the full (undiscounted) price
   await page.check('#q-vat-on');
-  expect((await t('q-vat')) === '£472.50', tag('VAT amount'));
-  expect((await t('q-total')) === '£2,835.00', tag('total with VAT'));
+  expect((await t('q-vat')) === '£525.00', tag('VAT amount'));
+  expect((await t('q-total')) === '£3,150.00', tag('total with VAT'));
 
-  // Discount percentage live
+  // Discount percentage live (switch it on first)
+  await page.check('#q-discount-on');
   await page.fill('#q-discount-pct', '20');
   expect((await t('q-discount')) === '–£525.00', tag('20% discount amount'));
   expect((await t('q-total')) === '£2,520.00', tag('total at 20% + VAT'));
@@ -171,14 +174,14 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
 
   // The title is editable per quotation without touching the preset or the totals.
   await card(0).locator('[data-package-name]').fill('6 Pillar Mandap with white flowers');
-  expect((await t('q-subtotal')) === '£2,625.00', tag('editing the package title leaves totals alone'));
+  expect((await t('q-total')) === '—', tag('blank package price pauses totals (title edit changes nothing)'));
   expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('editing the package title leaves individual items alone'));
 
   // 6. The package price starts blank and is the owner's to type.
   const price = card(0).locator('[data-package-price]');
   expect((await price.inputValue()) === '', tag('package price starts blank'));
   expect(!(await price.isDisabled()), tag('package price is editable'));
-  expect((await t('q-subtotal')) === '£2,625.00', tag('10. free inclusions add zero before pricing'));
+  expect((await t('q-total')) === '—', tag('10. totals pause until the blank package price is entered'));
 
   const inclusions = [
     '6 Ornate Bridal Chairs',
@@ -203,8 +206,8 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
 
   await price.fill('1500');
   expect((await t('q-subtotal')) === '£4,125.00', tag('11. package price joins the shared subtotal'));
-  expect((await t('q-discount')) === '–£412.50', tag('discount recalculated'));
-  expect((await t('q-total')) === '£3,712.50', tag('total after package price and discount'));
+  expect(await page.locator('#q-discount-row').isHidden(), tag('discount stays off until ticked'));
+  expect((await t('q-total')) === '£4,125.00', tag('total with discount off'));
 
   // Inclusions stay ordinary rows inside the card: edit one, then charge for it.
   const firstInclusion = card(0).locator('[data-inclusion]').nth(0);
@@ -215,6 +218,8 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect((await t('q-subtotal')) === '£4,150.50', tag('charged inclusion updates subtotal'));
 
   // 12. VAT is still calculated after discount.
+  await page.check('#q-discount-on');
+  await page.fill('#q-discount-pct', '10');
   await page.check('#q-vat-on');
   expect((await t('q-vat')) === '£747.09', tag('VAT after discount'));
   expect((await t('q-total')) === '£4,482.54', tag('total with VAT'));
@@ -382,7 +387,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
     expect(await row.locator('[data-price]').isDisabled(), tag(`inclusion ${i + 1} price disabled`));
   }
   expect((await card.locator('[data-package-price]').inputValue()) === '', tag('package price starts blank'));
-  expect((await t('q-subtotal')) === '£2,625.00', tag('free inclusions add zero before pricing'));
+  expect((await t('q-total')) === '—', tag('totals pause until the blank package price is entered'));
   await card.locator('[data-package-price]').fill('750');
   expect((await t('q-subtotal')) === '£3,375.00', tag('£750 package price joins the subtotal'));
   await page.fill('#q-client', 'Priya & Raj Patel');
@@ -441,14 +446,20 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect((await t('q-subtotal')) === '£2,625.50', tag('one decimal place counted exactly'));
   await page.fill('#q-price-1', '1250');
 
-  // Free untick/tick: ticking Free clears the flag and the amount; unticking starts blank, not zero-flagged.
+  // Free untick/tick: ticking Free clears the flag and the amount; unticking leaves a blank field, which
+  // is an error until a price is typed — but an explicit £0.00 is a valid deliberate entry.
   await page.fill('#q-price-1', '9.999');
   expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === 'true', tag('9.999 flagged before Free'));
   await page.check('#q-rows [data-row]:nth-child(1) [data-free]');
   expect(await price1Error().isHidden(), tag('Free clears the price error'));
   expect((await t('q-subtotal')) === '£1,375.00', tag('free item excluded rather than flagged'));
   await page.uncheck('#q-rows [data-row]:nth-child(1) [data-free]');
-  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === null, tag('blank price after unticking Free is not an error'));
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === 'true', tag('blank price after unticking Free is flagged'));
+  expect((await price1Error().innerText()).includes('tick Free'), tag('blank price explains the Free option'));
+  expect((await t('q-total')) === '—', tag('totals paused for blank price'));
+  await page.fill('#q-price-1', '0.00');
+  expect((await page.locator('#q-price-1').getAttribute('aria-invalid')) === null, tag('explicit 0.00 accepted'));
+  expect((await t('q-subtotal')) === '£1,375.00', tag('explicit £0.00 counted as zero'));
   await page.fill('#q-price-1', '1250');
 
   // Package main price follows the same rules.
@@ -517,7 +528,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/quote/`);
-  expect((await page.locator('#q-total').innerText()) === '£2,362.50', 'no-JS: default total is rendered');
+  expect((await page.locator('#q-total').innerText()) === '£2,625.00', 'no-JS: default total is rendered');
   expect((await page.locator('noscript').count()) >= 1, 'no-JS: explanatory notice present');
   await ctx.close();
 }
