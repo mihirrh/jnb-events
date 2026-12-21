@@ -39,7 +39,7 @@
     "@astrojs/check": "^0.9.12",
     "@types/node": "^26.6.12",
     "playwright": "^1.65.2",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "description": "Website for JNB Events - wedding and event décor, DJ and mandaps in Leicester",
   "private": true
