@@ -2,6 +2,13 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-21 — Quote builder: price required unless Free; discount unticked by default
+
+- Cherry-picked the unmerged strict-price-validation work (`035ce59`, `a513a46`, `500f7d0` from `feat/quote-price-validation`) onto this branch — resolving test/work-log conflicts by keeping both branches' blocks — so the two-decimal GBP validation and the unticked-by-default discount switch (`quote.yaml` `discount.enabled: false`) now ship with the BASIC DJ PACKAGE preset. `feat/quote-price-validation` is superseded by this branch and can be deleted once merged.
+- Tightened the blank-price rule at the owner's request: `priceInputError` now rejects an empty field, and the builder shows field-specific guidance ("Enter a price, or tick Free…" on rows; "Enter the package price…" on package cards). This applies across the whole quote page — default and added individual items, package prices and charged inclusions. An explicit £0.00 remains valid; Free rows are disabled/cleared and skipped. A freshly added package or line item therefore pauses totals and blocks the PDF until priced or freed, instead of silently counting as £0.
+- Updated `check-quote.mjs` expectations that assumed blank meant £0 (totals now pause), added explicit-£0.00 acceptance assertions, and verified with `astro check`, `astro build` (47 pages) and `check:quote`.
+- Updated `business-rules.md`, `README.md` and the work log.
+
 ## 2026-12-21 — Quote builder: BASIC DJ PACKAGE preset
 
 - Added a third package preset, `basic-dj-package` ("BASIC DJ PACKAGE"), to `src/data/quote-packages.ts` with seven complimentary inclusions: digital sound system (2 bass bins/2 tops), basic DJ booth, 4x moving-head disco lights, Pioneer DDJ-FLX10 deck, 2x cordless microphones, haze machine, and professional DJ.
