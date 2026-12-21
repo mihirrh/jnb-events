@@ -2,6 +2,13 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-21 — Quote builder: BASIC DJ PACKAGE preset
+
+- Added a third package preset, `basic-dj-package` ("BASIC DJ PACKAGE"), to `src/data/quote-packages.ts` with seven complimentary inclusions: digital sound system (2 bass bins/2 tops), basic DJ booth, 4x moving-head disco lights, Pioneer DDJ-FLX10 deck, 2x cordless microphones, haze machine, and professional DJ.
+- As with the mandap presets, the definition carries no price: the owner types £750 in the package price field per quotation, and the title remains editable per quotation. Preset definitions are never modified by editing a quotation.
+- Extended `scripts/check-quote.mjs`: the preset is offered in the dropdown, starts with a blank price and seven free/disabled inclusions with the exact descriptions, adds £750 to the subtotal when priced, and paginates correctly in the PDF.
+- Verified with `astro check`, `astro build` (47 pages) and `check:quote`.
+
 ## 2026-12-14 — DJ & Entertainment service page SEO optimisation
 
 - Retargeted `/services/dj-and-entertainment/` at Indian DJ hire in Leicester (title 59 chars; H1 "Indian & Asian Wedding DJ Hire in Leicester") with hero, "What we offer", intro, playlist and audio copy rewritten around Indian/Asian/Desi/Punjabi/Bollywood DJ hire, weddings, birthdays/private parties and the music genres played. Layout, styling, images, CTAs and URL are unchanged.
