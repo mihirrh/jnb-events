@@ -60,13 +60,14 @@ export function calculate(items: QuoteItem[], s: QuoteSwitches): QuoteTotals {
 }
 
 /**
- * Why a typed price is not acceptable GBP, or `null` when it is. A blank field is not an error: it simply
- * means "not priced yet" (package prices start blank), which the builder treats as £0 until filled in.
- * Anything actually typed must be a whole number of pounds with at most two decimal places — excess
- * precision is rejected outright and never rounded or truncated into a different amount.
+ * Why a typed price is not acceptable GBP, or `null` when it is. A blank field is an error at this layer:
+ * on a row that is not ticked Free, a price must be entered explicitly — £0.00 is a valid deliberate
+ * entry, but silence is not. (The builder skips this check entirely for Free/disabled fields.) Anything
+ * typed must be a whole number of pounds with at most two decimal places — excess precision is rejected
+ * outright and never rounded or truncated into a different amount.
  */
 export function priceInputError(input: string): string | null {
-  if (input.trim() === '') return null;
+  if (input.trim() === '') return 'Enter a price of £0.00 or more.';
   const typed = input.trim().replace(/^£\s*/, '');
   if (typed === '') return 'Enter a valid price, for example 1250.00.';
   if (typed.startsWith('-')) return 'Enter a price of £0.00 or more — negative amounts are not allowed.';
@@ -85,13 +86,13 @@ export function priceInputError(input: string): string | null {
 
 /**
  * Typed text such as "£1,250", "1250.5" or "1 250" -> pence, built digit by digit so no floating-point
- * rounding ever happens. Returns `null` for anything invalid (see `priceInputError`); a blank field is
- * valid and returns 0. Callers must not silently substitute a value for `null` in totals or the PDF.
+ * rounding ever happens. Returns `null` for anything invalid, including a blank field (see
+ * `priceInputError`); an explicit "0"/"0.00" returns 0. Callers must not silently substitute a value
+ * for `null` in totals or the PDF.
  */
 export function parsePence(input: string): number | null {
   if (priceInputError(input)) return null;
   const cleaned = input.trim().replace(/^£\s*/, '').replace(/[\s,]/g, '');
-  if (cleaned === '') return 0;
   const [wholePart = '', fractionPart = ''] = cleaned.split('.');
   const pence = BigInt(wholePart || '0') * 100n + BigInt((fractionPart + '00').slice(0, 2));
   return pence <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(pence) : null;

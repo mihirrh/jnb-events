@@ -271,7 +271,13 @@ const vatRate = formatPercent(q.vat.rate);
 
     function validatePrice(input: HTMLInputElement): boolean {
       if (input.disabled) { setFieldError(input, null); return true; }
-      const message = priceInputError(input.value);
+      // Blank is only acceptable on a Free row (skipped above via disabled). Everywhere else a price
+      // must be typed explicitly — £0.00 is a valid deliberate entry, an empty field is not.
+      const message = input.value.trim() === ''
+        ? (input.matches('[data-package-price]')
+          ? 'Enter the package price — type £0.00 only if it is genuinely free.'
+          : 'Enter a price, or tick Free if this item is complimentary.')
+        : priceInputError(input.value);
       setFieldError(input, message);
       return !message;
     }
