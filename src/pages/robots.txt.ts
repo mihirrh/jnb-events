@@ -22,6 +22,8 @@ User-agent: YandexBot
 User-agent: SeznamBot
 User-agent: *
 Allow: /
+# Cloudflare's internal email-protection and challenge endpoints are not site content.
+Disallow: /cdn-cgi/
 
 # AI search, citation, and conversational answer engines
 User-agent: PerplexityBot
@@ -36,6 +38,7 @@ User-agent: cohere-ai
 User-agent: GPTBot
 User-agent: Google-Extended
 Allow: /
+Disallow: /cdn-cgi/
 
 # XML Sitemap
 Sitemap: ${sitemap}

@@ -23,6 +23,8 @@ images:
 seoDescription: An open-frame gold mandap with a geometric canopy, white aisle and blush florals in this contemporary Leicestershire ceremony setting.
 ---
 
-This ceremony is defined by the open gold frame and its square canopy grid. Blush and white flowers soften the clean lines, while the white aisle leads directly to the mandap.
+This ceremony is defined by the open gold frame and its square canopy grid. Blush and white flowers soften the clean lines, while a white aisle leads directly toward the mandap. The structure sits within a marquee under a crystal chandelier, with a white draped backdrop keeping the focus on the gold frame and florals.
 
-The image series moves between the full structure and closer details of the florals, carved seating and candle arrangements. It offers a different look from the reflective gold aisle design in our [Modern Gold Aisle Mandap](/gallery/modern-gold-aisle-mandap/) project.
+The image series moves between the wide view of the full structure and closer details of the carved wooden seating, the red Ganesh backdrop and the candle arrangements. Along the aisle, gold stands hold blush and plum roses and glass vases of floating candles, carrying the blush, white and gold palette through the room.
+
+It offers a different look from the reflective gold aisle in our [Modern Gold Aisle Mandap](/gallery/modern-gold-aisle-mandap/) project.

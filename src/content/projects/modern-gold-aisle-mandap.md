@@ -24,3 +24,5 @@ seoDescription: A gold mirrored aisle leads toward a floral mandap, framed by ca
 The long reflective aisle is the defining detail in this ceremony setting. Low floral borders draw the eye toward the warmly lit mandap, while carved pedestals mark the approach and white guest seating keeps the route in view.
 
 Gold surfaces, carved wood and pink, blush and cream flowers bring the individual elements together. The photographs show the aisle from several viewpoints, along with closer details of the floral styling and mandap.
+
+For an open-frame alternative, see our [Modern Gold Geometric Mandap](/gallery/modern-gold-geometric-mandap/).

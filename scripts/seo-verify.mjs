@@ -53,6 +53,17 @@ if (/^\s*Disallow:\s*\/\s*$/im.test(robots)) error('/robots.txt', 'a crawler gro
 if (!/^User-agent:\s*\*/im.test(robots) || !/^Allow:\s*\//im.test(robots)) {
   error('/robots.txt', 'wildcard crawler group must permit the public site');
 }
+// Cloudflare injects /cdn-cgi/ endpoints (email protection, challenges). They are never content
+// pages and must stay out of crawler queues. Every permissive crawler group needs the rule.
+const robotGroups = robots
+  .split(/\n\s*\n/)
+  .map((block) => block.split(/\r?\n/).map((line) => line.trim()))
+  .filter((lines) => lines.some((line) => /^User-agent:/i.test(line)));
+for (const group of robotGroups) {
+  if (group.some((line) => /^Allow:\s*\/\s*$/i.test(line)) && !group.some((line) => /^Disallow:\s*\/cdn-cgi\/\s*$/i.test(line))) {
+    error('/robots.txt', 'crawler group allowing the site must also Disallow: /cdn-cgi/');
+  }
+}
 const globalHeaderBlock = headersText.split(/\n\s*\n/).find((block) => /^\/\*/.test(block.trim()));
 if (/X-Robots-Tag:\s*noindex/i.test(globalHeaderBlock ?? '')) {
   error('public/_headers', 'a global rule applies X-Robots-Tag: noindex');
@@ -86,6 +97,12 @@ for (const value of sitemapUrls) {
   if (sitemapRoutes.has(url.pathname)) error('/sitemap.xml', `duplicate URL: ${value}`);
   sitemapRoutes.add(url.pathname);
   if (!publicPages.has(url.pathname)) error('/sitemap.xml', `URL has no generated HTML page: ${value}`);
+}
+for (const excluded of ['/quote/', '/404', '/404.html']) {
+  if (sitemapRoutes.has(excluded)) error('/sitemap.xml', `must not list utility URL: ${excluded}`);
+}
+for (const route of sitemapRoutes) {
+  if (route.startsWith('/cdn-cgi/')) error('/sitemap.xml', `must not list Cloudflare endpoint: ${route}`);
 }
 
 const titles = new Map();
@@ -212,6 +229,47 @@ for (const route of publicPages.keys()) {
 for (const route of affectedGalleryRoutes) {
   if (!publicPages.has(route)) error(route, 'affected gallery URL is not generated');
   else if (!noindexRoutes.has(route) && (incoming.get(route) ?? 0) === 0) error(route, 'indexable affected gallery URL has no internal link');
+}
+
+// Every indexable gallery project must be reachable from the main gallery listing.
+const galleryIndexHtml = pages.get('/gallery/')?.html ?? '';
+for (const [route] of publicPages) {
+  if (
+    route.startsWith('/gallery/') &&
+    route !== '/gallery/' &&
+    !route.startsWith('/gallery/category/') &&
+    !noindexRoutes.has(route) &&
+    !galleryIndexHtml.includes(`href="${route}"`)
+  ) {
+    error(route, 'indexable gallery project is not linked from /gallery/');
+  }
+}
+
+// Legacy redirects from public/_redirects: permanent, single-hop, out of the sitemap, and landing
+// on a built indexable page.
+const redirectsFile = join(ROOT, 'public/_redirects');
+if (existsSync(redirectsFile)) {
+  const entries = readFileSync(redirectsFile, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const [source, destination, status] = line.split(/\s+/);
+      return { source, destination, status };
+    })
+    .filter(({ source, destination }) => source?.startsWith('/') && destination);
+  const redirectSources = new Set(entries.map(({ source }) => source));
+  for (const { source, destination, status } of entries) {
+    if (status && status !== '301') error('public/_redirects', `redirect ${source} must use status 301, found ${status}`);
+    if (sitemapRoutes.has(source)) error('public/_redirects', `redirected URL is listed in sitemap: ${source}`);
+    if (publicPages.has(source)) error('public/_redirects', `redirect source conflicts with a generated page: ${source}`);
+    const target = destination.startsWith('http') ? new URL(destination) : new URL(destination, base);
+    if (target.origin !== origin) error('public/_redirects', `redirect ${source} leaves the canonical host: ${destination}`);
+    const targetRoute = target.pathname.endsWith('/') ? target.pathname : `${target.pathname}/`;
+    if (!publicPages.has(targetRoute)) error('public/_redirects', `redirect ${source} destination is not generated: ${destination}`);
+    if (redirectSources.has(targetRoute)) error('public/_redirects', `redirect chain detected: ${source} -> ${destination}`);
+    if (noindexRoutes.has(targetRoute)) error('public/_redirects', `redirect ${source} lands on a noindex page: ${destination}`);
+  }
 }
 
 // Serve files from the actual Astro build output over a short-lived local HTTP server. This avoids

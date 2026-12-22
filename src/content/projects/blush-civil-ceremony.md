@@ -11,8 +11,9 @@ images:
     alt: Ivory ceremony arch with understated floral detailing.
   - image: /src/assets/media/gallery/placeholder-civil-3.jpg
     alt: Draped ceremony backdrop with warm accent lighting.
+seoDescription: Soft blush and ivory civil ceremony styling with a floral arch, clear aisle, coordinated seating and warm lighting for a calm celebration.
 ---
 
-Soft blush, ivory and warm lighting create a calm palette for a civil ceremony. The floral arch forms the focal point, with a clear aisle and coordinated seating completing the setting.
+Blush and ivory set a calm, understated tone for a civil ceremony. A soft blush floral arch forms the focal point, with a clear aisle leading through to an ivory backdrop and coordinated guest seating. Warm accent lighting lifts the palette and keeps the room feeling welcoming rather than formal.
 
-The look can be adapted to the scale and character of the ceremony space, with floral details and draping selected to complement the venue.
+The design is deliberately open, so the ceremony space stays flexible for the number of guests and the shape of the room. Floral detailing, draping and lighting can be scaled to suit the venue and adjusted to complement its existing interior.

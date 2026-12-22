@@ -41,6 +41,10 @@ const exists = (path) => {
 
 const titles = new Map();
 const descs = new Map();
+// Lengths and uniqueness are measured on the decoded text users and search engines see, not on
+// HTML entity-escaped source (where "&" counts as five characters in "&amp;").
+const decodeEntities = (text) =>
+  text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 const sitemapUrls = new Set();
 for (const f of files.filter((f) => /sitemap(-\d+)?\.xml$/.test(f))) {
   for (const m of readFileSync(f, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)) sitemapUrls.add(new URL(m[1]).pathname);
@@ -65,8 +69,10 @@ for (const file of pages) {
     prevLevel = level;
   }
 
-  const title = get(/<title>([^<]*)<\/title>/);
-  const desc = get(/<meta name="description" content="([^"]*)"/);
+  const rawTitle = get(/<title>([^<]*)<\/title>/);
+  const rawDesc = get(/<meta name="description" content="([^"]*)"/);
+  const title = rawTitle === undefined ? undefined : decodeEntities(rawTitle);
+  const desc = rawDesc === undefined ? undefined : decodeEntities(rawDesc);
   if (!title) err(page, 'missing <title>');
   else {
     if (title.length > 65) warn(page, `title is ${title.length} chars (may be truncated in Google)`);
