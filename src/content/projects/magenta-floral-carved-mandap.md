@@ -27,6 +27,8 @@ images:
 seoDescription: Grand carved wooden mandap setup with rich magenta and purple florals, draped backdrop, and bespoke carved Ganesh aisle styling in Leicestershire.
 ---
 
-A magnificent fusion of traditional craftsmanship and rich floral tones, creating a breathtaking focal point within a sleek, modern venue setting.
+A carved wooden mandap brings traditional craftsmanship into a sleek modern venue, with carved columns wrapped in spiralling pink, magenta and purple garlands and a full floral canopy overhead. White drapes soften the carved structure, and a central Ganesh statue sits within the floral arch at the mandap seating.
 
-Symmetry and opulence combine in this stunning traditional mandap, featuring exquisitely carved columns wrapped in rich, spiralling floral garlands and bespoke Ganesh pedestals for an unforgettable Hindu wedding ceremony across Leicester, Leicestershire, and the Midlands.
+The approach is dressed with a white aisle runner bordered by carved wooden planters filled with peach, orange and pink flowers. Around it, white guest seating and carved pedestals continue the classical detailing against the modern hall. Closer views show the carved Ganesh statues and the outdoor welcome displays, showing how the ceremony styling carries through from the entrance to the mandap.
+
+For a lighter, contemporary frame, compare this with our [modern gold geometric mandap](/gallery/modern-gold-geometric-mandap/).

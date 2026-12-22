@@ -19,6 +19,8 @@ images:
 seoDescription: Bespoke archway mandap featuring carved detailing, fresh floral arrangements, and Chiavari seating for Asian weddings in Leicestershire and the Midlands.
 ---
 
-An awe-inspiring archway mandap ceremony setup, beautifully styled with romantic red and white floral arrangements, carved wooden detailing, and ambient festoon lighting.
+An archway mandap frames the ceremony with carved wooden detailing, a warmly dressed floral canopy and a clear view through to the mandap stage. In this Leicestershire setting, red, white and soft blush florals sit against carved timber, with festoon lighting overhead and a white aisle runner leading guests through the entrance.
 
-Our bespoke archway mandap brings warmth, elegance, and traditional craftsmanship to any venue setting, complete with pristine aisle runners, carved Ganesh statues, and curated Chiavari guest seating. Delivering luxury Asian and Hindu wedding ceremony decor across Leicester, Leicestershire, and the Midlands.
+The layout pairs lime-washed Chiavari seating with carved Ganesh statues along the aisle, keeping the approach open and symmetrical for the ceremony and photographs. The image series moves from the wide ballroom view to closer details of the carvings, floral arrangements and seating, showing how the archway works as both a backdrop and a framed way in.
+
+For a different ceremony look, compare this with our [traditional carved wooden mandap](/gallery/traditional-carved-wooden-mandap/) and [modern gold geometric mandap](/gallery/modern-gold-geometric-mandap/).
