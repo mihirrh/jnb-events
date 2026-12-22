@@ -32,6 +32,8 @@ These are known defects, documentation traps and constraints. They are not neces
 - Gallery category archives with fewer than two published projects are intentionally `noindex` and excluded from the sitemap.
 - The sitemap omits `lastmod` deliberately.
 - `llms.txt`, `robots.txt` and `sitemap.xml` are generated; static replacements would shadow them.
+- `/cdn-cgi/l/email-protection` (404) is Cloudflare Email Address Obfuscation, not a site route; `robots.txt` disallows `/cdn-cgi/`. Do not add a page for it. The setting lives in the Cloudflare dashboard (owner-controlled), so the repo cannot disable the rewrite itself.
+- Several gallery projects still use placeholder photography (for example `blush-civil-ceremony`, `evening-dancefloor-and-lighting`, `reception-in-sage-and-ivory`, `sparkler-exit-and-smoke`, `mehndi-celebration-decor`). Replace these with real event photographs through Pages CMS as they become available; do not invent project details in the meantime.
 
 ## Architecture and operations
 
