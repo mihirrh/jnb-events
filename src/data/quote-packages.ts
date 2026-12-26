@@ -45,7 +45,7 @@ export const QUOTE_PACKAGES = [
   },
   {
     id: 'basic-dj-package',
-    name: 'BASIC DJ PACKAGE',
+    name: 'Basic DJ Package',
     inclusions: [
       'Digital Sound System - 2 Bass Bin/2 Top Speakers',
       'Basic DJ Booth',
