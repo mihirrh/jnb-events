@@ -105,6 +105,9 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
     [...document.querySelectorAll('#quote-form button, #quote-form label:has(input[type=checkbox])')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || r.width < 43); }).length,
   );
   expect(small === 0, tag(`${small} tap targets under 44px`));
+  const searchBox = await page.locator('#q-package-search').boundingBox();
+  expect(!!searchBox && searchBox.height >= 44 && searchBox.width >= 200, tag('package search spans the available width with a 44px+ target'));
+  expect((await page.locator('#q-package-search').getAttribute('placeholder')) === 'Search packages...', tag('package search placeholder'));
   expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
   await ctx.close();
 }
@@ -526,6 +529,229 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect(pages >= 5, tag(`multi-package PDF includes package detail pages (found ${pages})`));
   expect(pages <= 10, tag(`multi-package PDF pagination stays reasonable (${pages})`));
   expect((await t('q-status')).includes('downloaded'), tag('PDF status message'));
+  expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
+  await ctx.close();
+}
+
+// Searchable, expandable package catalogue. The repo currently defines three active presets, so the
+// >4 package behaviour is exercised by appending fixture option rows with the same data attributes
+// the server renders; all live interactions (search, toggle, add) use the real page script.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const t = (id) => page.locator(`#${id}`).innerText();
+  const tag = (m) => `catalogue: ${m}`;
+  const option = (id) => page.locator(`#q-package-options input[data-package-option][value="${id}"]`);
+  const row = (id) => page.locator(`#q-package-options [data-package-option-row="${id}"]`);
+  const visibleRows = () => page.locator('#q-package-options [data-package-option-row]:visible');
+  const search = page.locator('#q-package-search');
+  const toggle = page.locator('#q-package-toggle');
+  const clearSearch = page.locator('#q-clear-package-search');
+  const cards = () => page.locator('#q-packages [data-package]');
+
+  await page.goto(`${BASE}/quote/`);
+  const individualBefore = await page.locator('#q-rows [data-row]').evaluateAll((rows) => rows.map((r) => ({
+    desc: r.querySelector('[data-desc]').value,
+    price: r.querySelector('[data-price]').value,
+    free: r.querySelector('[data-free]').checked,
+  })));
+
+  expect((await search.getAttribute('placeholder')) === 'Search packages...', tag('search placeholder'));
+  expect((await page.locator('label[for="q-package-search"]').count()) === 1, tag('search has an accessible label'));
+  expect((await page.locator('#q-package-options [data-package-option-row]').count()) === 3, tag('three active presets rendered'));
+  expect((await visibleRows().count()) === 3, tag('all presets visible when four or fewer exist'));
+  expect(await toggle.isHidden(), tag('Show all control hidden when four or fewer packages'));
+  expect(await clearSearch.isHidden(), tag('Clear search hidden initially'));
+  expect(await page.locator('#q-package-search-empty').isHidden(), tag('empty search state hidden initially'));
+
+  // Simulate a larger growing catalogue (7 packages) using the same option data attributes.
+  const fixtures = [
+    { id: 'fixture-led-dancefloor', name: 'LED Dance Floor', description: 'Glowing starlit dance floor for receptions', inclusions: ['Starlit LED dance floor'] },
+    { id: 'fixture-cold-sparklers', name: 'Cold Sparkler Fountains', description: 'Indoor cold spark effects for entrances', inclusions: ['2 Cold sparkler fountains'] },
+    { id: 'fixture-lounge', name: 'Luxury Lounge Set', description: 'Soft seating for guests', inclusions: ['Lounge sofas', 'Coffee tables'] },
+    { id: 'fixture-outdoor-lighting', name: 'Outdoor Lighting', description: 'Garden and facade lighting', inclusions: ['Facade uplighters'] },
+  ];
+  await page.evaluate((fixtures) => {
+    const wrap = document.getElementById('q-package-options');
+    for (const pkg of fixtures) {
+      const label = document.createElement('label');
+      label.className = 'flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-cream p-4';
+      label.dataset.packageOptionRow = pkg.id;
+      label.dataset.packageName = pkg.name;
+      label.dataset.packageDescription = pkg.description;
+      label.dataset.packageInclusions = JSON.stringify(pkg.inclusions);
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = 'q-package-option';
+      input.value = pkg.id;
+      input.dataset.packageOption = '';
+      input.className = 'mt-0.5 size-5 shrink-0';
+      const text = document.createElement('span');
+      text.className = 'min-w-0 flex-1';
+      const title = document.createElement('span');
+      title.className = 'block text-[1.02rem] leading-snug text-ink';
+      title.textContent = pkg.name;
+      const summary = document.createElement('span');
+      summary.className = 'mt-0.5 block text-sm leading-snug text-muted';
+      const inclusionSummary = pkg.inclusions.length
+        ? `${pkg.inclusions.length} complimentary inclusion${pkg.inclusions.length === 1 ? '' : 's'}`
+        : '';
+      summary.textContent = [pkg.description, inclusionSummary].filter(Boolean).join(' \u00b7 ');
+      const badge = document.createElement('span');
+      badge.dataset.packagePresent = '';
+      badge.className = 'mt-1.5 block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-gold-deep';
+      badge.hidden = true;
+      text.append(title, summary, badge);
+      label.append(input, text);
+      wrap.append(label);
+    }
+    document.getElementById('q-package-search').dispatchEvent(new Event('input', { bubbles: true }));
+  }, fixtures);
+
+  expect((await page.locator('#q-package-options [data-package-option-row]').count()) === 7, tag('seven package rows in the larger catalogue'));
+  // 1. Initial collapsed view shows the first four active packages only.
+  expect((await visibleRows().count()) === 4, tag('collapsed view shows first four packages'));
+  expect(await row('six-pillar-mandap').isVisible(), tag('first package visible when collapsed'));
+  expect(await row('fixture-led-dancefloor').isVisible(), tag('fourth package visible when collapsed'));
+  const fourthSummary = await row('fixture-led-dancefloor').innerText();
+  expect(fourthSummary.includes('Glowing starlit dance floor for receptions'), tag('option summary keeps package description'));
+  expect(fourthSummary.includes('1 complimentary inclusion'), tag('option summary keeps inclusion count alongside description'));
+  expect(await row('fixture-cold-sparklers').isHidden(), tag('fifth package hidden when collapsed'));
+  expect(await row('fixture-outdoor-lighting').isHidden(), tag('seventh package hidden when collapsed'));
+  expect(!(await toggle.isHidden()), tag('Show all control shown when more than four packages'));
+  expect((await toggle.textContent()).trim() === 'Show all packages (3 more)', tag('Show all calculates remaining count'));
+  expect((await toggle.getAttribute('aria-expanded')) === 'false', tag('Show all aria-expanded false'));
+  expect((await toggle.getAttribute('aria-controls')) === 'q-package-options', tag('Show all targets package grid'));
+
+  // 2-3. Show all reveals the rest; Show fewer restores the first-four view.
+  await toggle.click();
+  expect((await visibleRows().count()) === 7, tag('Show all reveals remaining packages'));
+  expect(await row('fixture-cold-sparklers').isVisible(), tag('fifth package visible when expanded'));
+  expect(await row('fixture-outdoor-lighting').isVisible(), tag('seventh package visible when expanded'));
+  expect((await toggle.textContent()).trim() === 'Show fewer packages', tag('expanded label says Show fewer packages'));
+  expect((await toggle.getAttribute('aria-expanded')) === 'true', tag('Show fewer aria-expanded true'));
+  await toggle.click();
+  expect((await visibleRows().count()) === 4, tag('Show fewer restores first-four view'));
+  expect(await row('fixture-cold-sparklers').isHidden(), tag('fifth package hidden again'));
+  expect((await toggle.textContent()).trim() === 'Show all packages (3 more)', tag('collapsed label restores count'));
+  expect((await toggle.getAttribute('aria-expanded')) === 'false', tag('collapsed aria-expanded false'));
+
+  // 9, 11. Select packages beyond the first four, then collapse: selections and count persist.
+  await toggle.click();
+  await option('fixture-cold-sparklers').check();
+  await option('fixture-outdoor-lighting').check();
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('count includes packages beyond first four'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 2 packages', tag('Add label counts hidden-capable selection'));
+  expect((await option('fixture-cold-sparklers').isChecked()) && (await option('fixture-outdoor-lighting').isChecked()), tag('beyond-four selections checked'));
+  await toggle.click();
+  expect(await row('fixture-cold-sparklers').isHidden(), tag('selected fifth package hidden on collapse'));
+  expect(await option('fixture-cold-sparklers').isChecked(), tag('collapsed selection remains checked'));
+  expect(await option('fixture-outdoor-lighting').isChecked(), tag('collapsed seventh selection remains checked'));
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('selected count includes hidden selected packages'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 2 packages', tag('Add button count includes hidden selections'));
+  expect(!(await page.locator('#q-add-package').isDisabled()), tag('Add remains enabled with hidden selections'));
+
+  // 4-6. Search filters names and descriptions case-insensitively, shows all matches, counts them,
+  // hides Show all while searching, and shows a clear empty state with no matches.
+  await search.fill('a');
+  expect((await visibleRows().count()) === 7, tag('active search shows all matches, not just the first four'));
+  expect((await t('q-package-search-status')) === '7 packages match', tag('search bypasses collapsed limit and counts all matches'));
+  expect(await toggle.isHidden(), tag('Show all stays hidden while all matches are shown'));
+
+  await search.fill('MANDAP');
+  expect((await visibleRows().count()) === 2, tag('search is case-insensitive and matches names'));
+  expect(await row('six-pillar-mandap').isVisible(), tag('MANDAP matches 6 Pillar Mandap'));
+  expect(await row('four-pillar-mandap').isVisible(), tag('MANDAP matches 4 Pillar Mandap'));
+  expect(await row('fixture-led-dancefloor').isHidden(), tag('non-matching package hidden during search'));
+  expect((await t('q-package-search-status')) === '2 packages match', tag('search reports matching count'));
+  expect(await toggle.isHidden(), tag('Show all control hidden during active search'));
+  expect(!(await clearSearch.isHidden()), tag('Clear search shown while searching'));
+  expect(await page.locator('#q-package-search-empty').isHidden(), tag('empty state hidden when there are matches'));
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('searching keeps hidden selections selected'));
+  expect(await option('fixture-cold-sparklers').isChecked(), tag('searching does not clear checked package'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 2 packages', tag('searching does not reset Add count'));
+
+  await search.fill('receptions');
+  expect((await visibleRows().count()) === 1, tag('search matches package descriptions'));
+  expect(await row('fixture-led-dancefloor').isVisible(), tag('description search finds LED Dance Floor'));
+  expect((await t('q-package-search-status')) === '1 package matches', tag('singular search result count'));
+
+  await search.fill('no-such-package');
+  expect((await visibleRows().count()) === 0, tag('no packages visible for unmatched query'));
+  expect(!(await page.locator('#q-package-search-empty').isHidden()), tag('empty state shown when no packages match'));
+  expect((await page.locator('#q-package-search-empty').innerText()).includes('No packages match'), tag('empty state explains no matches'));
+  expect((await t('q-package-search-status')) === '0 packages match', tag('zero match count status'));
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('zero results keeps selection count'));
+  expect(await option('fixture-cold-sparklers').isChecked(), tag('zero results keeps hidden selection'));
+
+  // 7. Clearing search restores the previous collapsed state and preserves selections.
+  await clearSearch.click();
+  expect((await search.inputValue()) === '', tag('Clear search empties the field'));
+  expect((await visibleRows().count()) === 4, tag('clearing search restores collapsed view'));
+  expect(!(await toggle.isHidden()), tag('Show all control returns after clearing search'));
+  expect((await toggle.textContent()).trim() === 'Show all packages (3 more)', tag('cleared search restores collapsed Show all label'));
+  expect((await toggle.getAttribute('aria-expanded')) === 'false', tag('cleared search restores collapsed aria-expanded'));
+  expect((await t('q-package-search-status')) === '', tag('search result status clears with query'));
+  expect(await page.locator('#q-package-search-empty').isHidden(), tag('empty state hidden after clearing search'));
+  expect(await clearSearch.isHidden(), tag('Clear search hidden after clearing'));
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('selection count survives search and clear'));
+  expect(await option('fixture-cold-sparklers').isChecked() && await option('fixture-outdoor-lighting').isChecked(), tag('selections survive search and clear'));
+
+  // Clearing an active search from an expanded view restores the expanded view, not the collapsed one.
+  await toggle.click();
+  await search.fill('lounge');
+  expect((await visibleRows().count()) === 1, tag('lounge search shows one matching package'));
+  expect(await toggle.isHidden(), tag('Show all hidden while searching from expanded view'));
+  await page.click('#q-clear-package-search');
+  expect((await visibleRows().count()) === 7, tag('clearing search restores expanded view'));
+  expect(!(await toggle.isHidden()) && (await toggle.getAttribute('aria-expanded')) === 'true', tag('restored expanded view keeps toggle state'));
+  expect((await t('q-package-selected-count')) === '2 packages selected', tag('expanded search keeps selection count'));
+  expect(await option('fixture-cold-sparklers').isChecked() && await option('fixture-outdoor-lighting').isChecked(), tag('expanded search keeps selections checked'));
+
+  // 10, 12. Collapse again and add: selected beyond-four packages are still added as independent cards.
+  await toggle.click();
+  expect((await visibleRows().count()) === 4, tag('collapsed again before adding'));
+  await page.click('#q-add-package');
+  expect((await cards().count()) === 2, tag('two hidden selected packages added together'));
+  expect((await cards().nth(0).locator('[data-package-name]').inputValue()) === 'Cold Sparkler Fountains', tag('first added beyond-four package name'));
+  expect((await cards().nth(1).locator('[data-package-name]').inputValue()) === 'Outdoor Lighting', tag('second added beyond-four package name'));
+  expect((await cards().nth(0).locator('[data-inclusion]').count()) === 1, tag('first added package kept its inclusion'));
+  expect((await cards().nth(1).locator('[data-inclusion]').count()) === 1, tag('second added package kept its inclusion'));
+  expect((await cards().nth(0).locator('[data-inclusion] [data-desc]').inputValue()) === '2 Cold sparkler fountains', tag('first added package inclusion text'));
+  expect((await cards().nth(1).locator('[data-inclusion] [data-desc]').inputValue()) === 'Facade uplighters', tag('second added package inclusion text'));
+  expect((await cards().nth(0).locator('[data-package-price]').inputValue()) === '' && (await cards().nth(1).locator('[data-package-price]').inputValue()) === '', tag('added package prices start blank'));
+  const groups = await cards().evaluateAll((els) => els.map((e) => e.dataset.groupId));
+  expect(groups.length === 2 && groups[0] !== groups[1] && groups.every(Boolean), tag('added instances have unique group ids'));
+  expect((await page.locator('#q-package-options input[data-package-option]:checked').count()) === 0, tag('selection clears after adding hidden packages'));
+  expect((await t('q-package-selected-count')) === '0 packages selected', tag('count resets after adding hidden packages'));
+  expect(await page.locator('#q-add-package').isDisabled(), tag('Add disabled after hidden-package add'));
+  expect((await t('q-package-status')).includes('2 packages added'), tag('status confirms both added packages'));
+  expect((await t('q-package-status')).includes('Cold Sparkler Fountains') && (await t('q-package-status')).includes('Outdoor Lighting'), tag('status names hidden selected packages'));
+
+  // 13. Duplicate protection still marks added packages and warns before another duplicate add.
+  const duplicateBadge = row('fixture-cold-sparklers').locator('[data-package-present]');
+  const duplicateState = await duplicateBadge.evaluate((el) => ({ hidden: el.hidden, text: el.textContent }));
+  expect(!duplicateState.hidden && duplicateState.text.includes('Already in quotation'), tag('duplicate badge appears on added fixture package'));
+  await search.fill('cold sparkler');
+  expect(!(await duplicateBadge.isHidden()) && (await duplicateBadge.textContent()).includes('Already in quotation'), tag('duplicate badge visible when its package is shown by search'));
+  await option('fixture-cold-sparklers').check();
+  expect((await t('q-package-status')).includes('already in the quotation'), tag('duplicate warning still explains a repeat add'));
+  expect((await t('q-package-selected-count')) === '1 package selected', tag('duplicate selection still counted'));
+  await option('fixture-cold-sparklers').uncheck();
+  await page.click('#q-clear-package-search');
+
+  // 14. Individual Items remain untouched by catalogue search, collapse and hidden-package additions.
+  const individualAfter = await page.locator('#q-rows [data-row]').evaluateAll((rows) => rows.map((r) => ({
+    desc: r.querySelector('[data-desc]').value,
+    price: r.querySelector('[data-price]').value,
+    free: r.querySelector('[data-free]').checked,
+  })));
+  expect(JSON.stringify(individualAfter) === JSON.stringify(individualBefore), tag('individual items unchanged through catalogue interactions'));
+  expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('six default individual items intact'));
+  expect((await page.locator('#q-rows [data-inclusion]').count()) === 0, tag('packages stayed out of individual items'));
   expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
   await ctx.close();
 }

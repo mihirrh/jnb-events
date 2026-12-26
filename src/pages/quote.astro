@@ -27,11 +27,16 @@ const config = {
 };
 const vatRate = formatPercent(q.vat.rate);
 
-const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
-  pkg.description?.trim() ||
-  (pkg.inclusions.length
-    ? `${pkg.inclusions.length} complimentary inclusion${pkg.inclusions.length === 1 ? '' : 's'}`
-    : 'No preset inclusions \u2014 add your own in the card');
+const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) => {
+  const description = pkg.description?.trim();
+  const count = pkg.inclusions.length;
+  const inclusionSummary = count
+    ? `${count} complimentary inclusion${count === 1 ? '' : 's'}`
+    : description
+      ? ''
+      : 'No preset inclusions \u2014 add your own in the card';
+  return [description, inclusionSummary].filter(Boolean).join(' \u00b7 ');
+};
 ---
 
 <BaseLayout title={q.seo.title} description={q.seo.description} noindex floatingEnquire={false}>
@@ -80,11 +85,19 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
                   <p id="q-package-picker-label" class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Add packages</p>
                   <p id="q-package-selected-count" class="text-sm text-muted" aria-live="polite">0 packages selected</p>
                 </div>
+                <div class="field mt-4">
+                  <label for="q-package-search" class="sr-only">Search packages</label>
+                  <input id="q-package-search" type="search" placeholder="Search packages..." autocomplete="off" aria-controls="q-package-options" aria-describedby="q-package-search-status" />
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <p id="q-package-search-status" class="text-sm text-muted" aria-live="polite"></p>
+                  <button type="button" id="q-clear-package-search" class="inline-flex min-h-11 items-center text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:decoration-gold" hidden>Clear search</button>
+                </div>
                 <fieldset class="mt-4" aria-labelledby="q-package-picker-label">
                   <legend class="sr-only">Choose one or more packages to add</legend>
                   <div id="q-package-options" class="grid gap-3 sm:grid-cols-2">
-                    {ACTIVE_QUOTE_PACKAGES.map((pkg) => (
-                      <label class="flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-cream p-4 transition-colors has-[:checked]:border-gold-deep has-[:checked]:bg-cream-deep/70" data-package-option-row={pkg.id}>
+                    {ACTIVE_QUOTE_PACKAGES.map((pkg, index) => (
+                      <label class="flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-cream p-4 transition-colors has-[:checked]:border-gold-deep has-[:checked]:bg-cream-deep/70" data-package-option-row={pkg.id} data-package-name={pkg.name} data-package-description={pkg.description ?? ''} data-package-inclusions={JSON.stringify(pkg.inclusions)} hidden={index >= 4}>
                         <input type="checkbox" name="q-package-option" value={pkg.id} class="mt-0.5 size-5 shrink-0 accent-[var(--color-gold-deep)]" data-package-option />
                         <span class="min-w-0 flex-1">
                           <span class="block text-[1.02rem] leading-snug text-ink">{pkg.name}</span>
@@ -95,6 +108,10 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
                     ))}
                   </div>
                 </fieldset>
+                <p id="q-package-search-empty" class="mt-3 border border-line bg-cream p-5 text-sm text-muted" hidden>No packages match your search. Try a different keyword or clear the search.</p>
+                <button type="button" id="q-package-toggle" class="mt-2 inline-flex min-h-11 items-center gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:text-ink hover:decoration-gold" aria-expanded="false" aria-controls="q-package-options" hidden={ACTIVE_QUOTE_PACKAGES.length <= 4}>
+                  {ACTIVE_QUOTE_PACKAGES.length > 4 ? `Show all packages (${ACTIVE_QUOTE_PACKAGES.length - 4} more)` : 'Show all packages'}
+                </button>
                 <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p id="q-package-help" class="max-w-xl text-sm text-muted">Tick one or more packages, then add them together. Each becomes its own editable card with its complimentary inclusions; enter the package price yourself.</p>
                   <button type="button" id="q-add-package" class="btn btn-line w-full disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:shrink-0" disabled>Add packages</button>
@@ -187,7 +204,6 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
 
 <script>
   import { calculate, formatDate, formatPence, formatPercent, parsePence, priceInputError, type QuoteItem } from '../lib/quote';
-  import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
   import serifItalicUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-italic.woff?url';
@@ -195,6 +211,13 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
   import sansBoldUrl from '@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff?url';
   import logoUrl from '../assets/brand/jnb-logo-full.png?url';
 
+  interface PackagePreset {
+    id: string;
+    name: string;
+    inclusions: readonly string[];
+  }
+
+  const INITIAL_PACKAGE_COUNT = 4;
   const form = document.getElementById('quote-form') as HTMLFormElement | null;
   if (form) {
     const cfg = JSON.parse(form.dataset.config ?? '{}');
@@ -207,9 +230,16 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
     const packageTemplate = $<HTMLTemplateElement>('q-package-template');
     const packageOptionsWrap = $('q-package-options');
     const packageOptionInputs = () => [...packageOptionsWrap.querySelectorAll<HTMLInputElement>('[data-package-option]')];
+    const packageOptionRows = () => [...packageOptionsWrap.querySelectorAll<HTMLElement>('[data-package-option-row]')];
     const packageSelectedCount = $('q-package-selected-count');
     const addPackageButton = $<HTMLButtonElement>('q-add-package');
     const packageStatus = $('q-package-status');
+    const packageSearch = $<HTMLInputElement>('q-package-search');
+    const packageSearchStatus = $('q-package-search-status');
+    const packageSearchEmpty = $('q-package-search-empty');
+    const clearPackageSearch = $<HTMLButtonElement>('q-clear-package-search');
+    const packageToggle = $<HTMLButtonElement>('q-package-toggle');
+    let packagesExpanded = false;
     let packageCount = 0;
     const discountOn = $<HTMLInputElement>('q-discount-on');
     const discountPct = $<HTMLInputElement>('q-discount-pct');
@@ -323,6 +353,49 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
       const fields = [...rows.querySelectorAll<HTMLInputElement>('[data-price]'), ...packageList.querySelectorAll<HTMLInputElement>('[data-price], [data-package-price]')];
       const prices = fields.filter((i) => !validatePrice(i));
       return validateDiscountPct() ? prices : [...prices, discountPct];
+    }
+
+    /** Reads a package's preset data from its rendered option row (keeps the client source of truth in the DOM). */
+    function packageForOption(option: HTMLInputElement): PackagePreset {
+      const row = option.closest<HTMLElement>('[data-package-option-row]');
+      let inclusions: string[] = [];
+      try {
+        const raw = JSON.parse(row?.dataset.packageInclusions ?? '[]');
+        if (Array.isArray(raw)) inclusions = raw.filter((entry): entry is string => typeof entry === 'string');
+      } catch {
+        inclusions = [];
+      }
+      return {
+        id: option.value,
+        name: row?.dataset.packageName?.trim() || option.value,
+        inclusions,
+      };
+    }
+
+    /** Applies search filtering and collapsed/expanded visibility without ever changing checkbox state. */
+    function applyPackageView() {
+      const rows = packageOptionRows();
+      const query = packageSearch.value.trim().toLowerCase();
+      const searching = query.length > 0;
+      let matches = 0;
+      rows.forEach((row, index) => {
+        const name = (row.dataset.packageName ?? '').toLowerCase();
+        const description = (row.dataset.packageDescription ?? '').toLowerCase();
+        const match = !searching || name.includes(query) || description.includes(query);
+        if (match) matches += 1;
+        row.hidden = searching ? !match : (!packagesExpanded && index >= INITIAL_PACKAGE_COUNT);
+      });
+      clearPackageSearch.hidden = !searching;
+      packageSearchEmpty.hidden = !searching || matches > 0;
+      packageSearchStatus.textContent = searching
+        ? `${matches} package${matches === 1 ? '' : 's'} ${matches === 1 ? 'matches' : 'match'}`
+        : '';
+      const hasMore = rows.length > INITIAL_PACKAGE_COUNT;
+      packageToggle.hidden = searching || !hasMore;
+      packageToggle.setAttribute('aria-expanded', String(packagesExpanded && hasMore));
+      packageToggle.textContent = hasMore
+        ? (packagesExpanded ? 'Show fewer packages' : `Show all packages (${rows.length - INITIAL_PACKAGE_COUNT} more)`)
+        : 'Show all packages';
     }
 
     /** Keeps the multi-package picker count, button label, disabled state and "already in quotation" badges current. */
@@ -495,7 +568,7 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
       if (icon) icon.textContent = expanded ? '\u2212' : '+';
     }
 
-    function addPackage(pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]): HTMLElement {
+    function addPackage(pkg: PackagePreset): HTMLElement {
       packageCount += 1;
       const fragment = packageTemplate.content.cloneNode(true) as DocumentFragment;
       const card = fragment.querySelector<HTMLElement>('[data-package]')!;
@@ -516,11 +589,12 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
       const row = target.closest<HTMLElement>('[data-row]');
       if (row && target.matches('[data-free]')) syncFree(row);
       if (target === discountOn) discountPct.disabled = !discountOn.checked;
+      if (target === packageSearch) applyPackageView();
       if (target.matches('[data-package-option]')) {
         const option = target as HTMLInputElement;
-        const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === option.value);
+        const pkg = packageForOption(option);
         const existing = cardEls().filter((card) => card.dataset.packageId === option.value).length;
-        if (option.checked && pkg && existing > 0) {
+        if (option.checked && existing > 0) {
           packageStatus.textContent = `${pkg.name} is already in the quotation. Adding it again creates a separate package card.`;
         } else if (!option.checked && packageStatus.textContent.includes('already in the quotation')) {
           packageStatus.textContent = '';
@@ -546,6 +620,19 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
       if (toggleInclusions) {
         const card = toggleInclusions.closest<HTMLElement>('[data-package]')!;
         setInclusionsExpanded(card, toggleInclusions.getAttribute('aria-expanded') === 'false');
+        return;
+      }
+
+      if (target.closest('#q-package-toggle')) {
+        packagesExpanded = !packagesExpanded;
+        applyPackageView();
+        return;
+      }
+
+      if (target.closest('#q-clear-package-search')) {
+        packageSearch.value = '';
+        applyPackageView();
+        packageSearch.focus();
         return;
       }
 
@@ -636,10 +723,7 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
       const options = packageOptionInputs();
       const selected = options
         .filter((option) => option.checked)
-        .flatMap((option) => {
-          const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === option.value);
-          return pkg ? [pkg] : [];
-        });
+        .map(packageForOption);
       if (selected.length === 0) {
         packageStatus.textContent = 'Select at least one package first.';
         options[0]?.focus();
@@ -734,6 +818,7 @@ const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) =>
     });
 
     renumber();
+    applyPackageView();
     render();
   }
 </script>
