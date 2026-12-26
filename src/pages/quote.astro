@@ -26,6 +26,17 @@ const config = {
   contact: { phone: settings.contact.whatsappNumber, email: settings.contact.email, website: site.host },
 };
 const vatRate = formatPercent(q.vat.rate);
+
+const packageSummary = (pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]) => {
+  const description = pkg.description?.trim();
+  const count = pkg.inclusions.length;
+  const inclusionSummary = count
+    ? `${count} complimentary inclusion${count === 1 ? '' : 's'}`
+    : description
+      ? ''
+      : 'No preset inclusions \u2014 add your own in the card';
+  return [description, inclusionSummary].filter(Boolean).join(' \u00b7 ');
+};
 ---
 
 <BaseLayout title={q.seo.title} description={q.seo.description} noindex floatingEnquire={false}>
@@ -69,17 +80,43 @@ const vatRate = formatPercent(q.vat.rate);
                 <p class="text-sm text-muted">Optional — priced individually</p>
               </div>
 
-              <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
-                <div class="field flex-1">
-                  <label for="q-package">Add a package</label>
-                  <select id="q-package" aria-describedby="q-package-help">
-                    <option value="">Select a package...</option>
-                    {ACTIVE_QUOTE_PACKAGES.map((pkg) => <option value={pkg.id}>{pkg.name}</option>)}
-                  </select>
+              <div class="mt-5 border border-line bg-cream-deep/40 p-5 sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                  <p id="q-package-picker-label" class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted">Add packages</p>
+                  <p id="q-package-selected-count" class="text-sm text-muted" aria-live="polite">0 packages selected</p>
                 </div>
-                <button type="button" id="q-add-package" class="btn btn-line w-full sm:w-auto sm:shrink-0">Add package</button>
+                <div class="field mt-4">
+                  <label for="q-package-search" class="sr-only">Search packages</label>
+                  <input id="q-package-search" type="search" placeholder="Search packages..." autocomplete="off" aria-controls="q-package-options" aria-describedby="q-package-search-status" />
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <p id="q-package-search-status" class="text-sm text-muted" aria-live="polite"></p>
+                  <button type="button" id="q-clear-package-search" class="inline-flex min-h-11 items-center text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:decoration-gold" hidden>Clear search</button>
+                </div>
+                <fieldset class="mt-4" aria-labelledby="q-package-picker-label">
+                  <legend class="sr-only">Choose one or more packages to add</legend>
+                  <div id="q-package-options" class="grid gap-3 sm:grid-cols-2">
+                    {ACTIVE_QUOTE_PACKAGES.map((pkg, index) => (
+                      <label class="flex min-h-11 cursor-pointer items-start gap-3 border border-line bg-cream p-4 transition-colors has-[:checked]:border-gold-deep has-[:checked]:bg-cream-deep/70" data-package-option-row={pkg.id} data-package-name={pkg.name} data-package-description={pkg.description ?? ''} data-package-inclusions={JSON.stringify(pkg.inclusions)} hidden={index >= 4}>
+                        <input type="checkbox" name="q-package-option" value={pkg.id} class="mt-0.5 size-5 shrink-0 accent-[var(--color-gold-deep)]" data-package-option />
+                        <span class="min-w-0 flex-1">
+                          <span class="block text-[1.02rem] leading-snug text-ink">{pkg.name}</span>
+                          <span class="mt-0.5 block text-sm leading-snug text-muted">{packageSummary(pkg)}</span>
+                          <span data-package-present class="mt-1.5 block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-gold-deep" hidden></span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <p id="q-package-search-empty" class="mt-3 border border-line bg-cream p-5 text-sm text-muted" hidden>No packages match your search. Try a different keyword or clear the search.</p>
+                <button type="button" id="q-package-toggle" class="mt-2 inline-flex min-h-11 items-center gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-gold-deep underline decoration-gold/40 underline-offset-4 transition-colors hover:text-ink hover:decoration-gold" aria-expanded="false" aria-controls="q-package-options" hidden={ACTIVE_QUOTE_PACKAGES.length <= 4}>
+                  {ACTIVE_QUOTE_PACKAGES.length > 4 ? `Show all packages (${ACTIVE_QUOTE_PACKAGES.length - 4} more)` : 'Show all packages'}
+                </button>
+                <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p id="q-package-help" class="max-w-xl text-sm text-muted">Tick one or more packages, then add them together. Each becomes its own editable card with its complimentary inclusions; enter the package price yourself.</p>
+                  <button type="button" id="q-add-package" class="btn btn-line w-full disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:shrink-0" disabled>Add packages</button>
+                </div>
               </div>
-              <p id="q-package-help" class="mt-2 text-sm text-muted">Adds the package and its complimentary inclusions. Enter the package price yourself, then edit or add inclusions inside the card.</p>
               <p id="q-package-status" class="mt-2 min-h-[1.5em] text-sm text-gold-deep" role="status"></p>
 
               <div id="q-packages" class="mt-6 space-y-8"></div>
@@ -167,7 +204,6 @@ const vatRate = formatPercent(q.vat.rate);
 
 <script>
   import { calculate, formatDate, formatPence, formatPercent, parsePence, priceInputError, type QuoteItem } from '../lib/quote';
-  import { ACTIVE_QUOTE_PACKAGES } from '../data/quote-packages';
   // Fonts are fetched only when someone clicks Download. Vite hashes them into /_astro/ like any other asset.
   import serifUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-normal.woff?url';
   import serifItalicUrl from '@fontsource/bodoni-moda/files/bodoni-moda-latin-400-italic.woff?url';
@@ -175,6 +211,13 @@ const vatRate = formatPercent(q.vat.rate);
   import sansBoldUrl from '@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff?url';
   import logoUrl from '../assets/brand/jnb-logo-full.png?url';
 
+  interface PackagePreset {
+    id: string;
+    name: string;
+    inclusions: readonly string[];
+  }
+
+  const INITIAL_PACKAGE_COUNT = 4;
   const form = document.getElementById('quote-form') as HTMLFormElement | null;
   if (form) {
     const cfg = JSON.parse(form.dataset.config ?? '{}');
@@ -185,8 +228,18 @@ const vatRate = formatPercent(q.vat.rate);
     const packageList = $<HTMLElement>('q-packages');
     const packageEmpty = $('q-packages-empty');
     const packageTemplate = $<HTMLTemplateElement>('q-package-template');
-    const packageSelect = $<HTMLSelectElement>('q-package');
+    const packageOptionsWrap = $('q-package-options');
+    const packageOptionInputs = () => [...packageOptionsWrap.querySelectorAll<HTMLInputElement>('[data-package-option]')];
+    const packageOptionRows = () => [...packageOptionsWrap.querySelectorAll<HTMLElement>('[data-package-option-row]')];
+    const packageSelectedCount = $('q-package-selected-count');
+    const addPackageButton = $<HTMLButtonElement>('q-add-package');
     const packageStatus = $('q-package-status');
+    const packageSearch = $<HTMLInputElement>('q-package-search');
+    const packageSearchStatus = $('q-package-search-status');
+    const packageSearchEmpty = $('q-package-search-empty');
+    const clearPackageSearch = $<HTMLButtonElement>('q-clear-package-search');
+    const packageToggle = $<HTMLButtonElement>('q-package-toggle');
+    let packagesExpanded = false;
     let packageCount = 0;
     const discountOn = $<HTMLInputElement>('q-discount-on');
     const discountPct = $<HTMLInputElement>('q-discount-pct');
@@ -302,9 +355,72 @@ const vatRate = formatPercent(q.vat.rate);
       return validateDiscountPct() ? prices : [...prices, discountPct];
     }
 
+    /** Reads a package's preset data from its rendered option row (keeps the client source of truth in the DOM). */
+    function packageForOption(option: HTMLInputElement): PackagePreset {
+      const row = option.closest<HTMLElement>('[data-package-option-row]');
+      let inclusions: string[] = [];
+      try {
+        const raw = JSON.parse(row?.dataset.packageInclusions ?? '[]');
+        if (Array.isArray(raw)) inclusions = raw.filter((entry): entry is string => typeof entry === 'string');
+      } catch {
+        inclusions = [];
+      }
+      return {
+        id: option.value,
+        name: row?.dataset.packageName?.trim() || option.value,
+        inclusions,
+      };
+    }
+
+    /** Applies search filtering and collapsed/expanded visibility without ever changing checkbox state. */
+    function applyPackageView() {
+      const rows = packageOptionRows();
+      const query = packageSearch.value.trim().toLowerCase();
+      const searching = query.length > 0;
+      let matches = 0;
+      rows.forEach((row, index) => {
+        const name = (row.dataset.packageName ?? '').toLowerCase();
+        const description = (row.dataset.packageDescription ?? '').toLowerCase();
+        const match = !searching || name.includes(query) || description.includes(query);
+        if (match) matches += 1;
+        row.hidden = searching ? !match : (!packagesExpanded && index >= INITIAL_PACKAGE_COUNT);
+      });
+      clearPackageSearch.hidden = !searching;
+      packageSearchEmpty.hidden = !searching || matches > 0;
+      packageSearchStatus.textContent = searching
+        ? `${matches} package${matches === 1 ? '' : 's'} ${matches === 1 ? 'matches' : 'match'}`
+        : '';
+      const hasMore = rows.length > INITIAL_PACKAGE_COUNT;
+      packageToggle.hidden = searching || !hasMore;
+      packageToggle.setAttribute('aria-expanded', String(packagesExpanded && hasMore));
+      packageToggle.textContent = hasMore
+        ? (packagesExpanded ? 'Show fewer packages' : `Show all packages (${rows.length - INITIAL_PACKAGE_COUNT} more)`)
+        : 'Show all packages';
+    }
+
+    /** Keeps the multi-package picker count, button label, disabled state and "already in quotation" badges current. */
+    function syncPackagePicker() {
+      const options = packageOptionInputs();
+      const selected = options.filter((option) => option.checked).length;
+      packageSelectedCount.textContent = `${selected} package${selected === 1 ? '' : 's'} selected`;
+      addPackageButton.disabled = selected === 0;
+      addPackageButton.textContent = selected === 0
+        ? 'Add packages'
+        : `Add ${selected} package${selected === 1 ? '' : 's'}`;
+      for (const option of options) {
+        const existing = cardEls().filter((card) => card.dataset.packageId === option.value).length;
+        const badge = option.closest<HTMLElement>('[data-package-option-row]')?.querySelector<HTMLElement>('[data-package-present]');
+        if (badge) {
+          badge.hidden = existing === 0;
+          badge.textContent = existing === 1 ? 'Already in quotation' : `Already in quotation (${existing})`;
+        }
+      }
+    }
+
     function render() {
       empty.hidden = rowEls().length > 0;
       packageEmpty.hidden = cardEls().length > 0;
+      syncPackagePicker();
 
       // Invalid money never enters a total: show dashes (not a silently-zeroed figure) until it is fixed.
       if (invalidFields().length > 0) {
@@ -358,6 +474,10 @@ const vatRate = formatPercent(q.vat.rate);
     /** Same idea for package cards and their inclusions, numbered by card so every id stays unique. */
     function renumberInclusions() {
       cardEls().forEach((card, c) => {
+        const inclusionsBody = card.querySelector<HTMLElement>('[data-inclusions-body]')!;
+        inclusionsBody.id = `q-pkg-${c + 1}-inclusions`;
+        const toggleInclusions = card.querySelector<HTMLButtonElement>('[data-toggle-inclusions]')!;
+        toggleInclusions.setAttribute('aria-controls', inclusionsBody.id);
         const priceInput = card.querySelector<HTMLInputElement>('[data-package-price]')!;
         priceInput.id = `q-pkg-${c + 1}-price`;
         const packagePriceError = card.querySelector<HTMLElement>('[data-package-price-error]')!;
@@ -437,7 +557,18 @@ const vatRate = formatPercent(q.vat.rate);
       emptyNote.hidden = anyLeft;
     }
 
-    function addPackage(pkg: (typeof ACTIVE_QUOTE_PACKAGES)[number]): HTMLElement {
+    function setInclusionsExpanded(card: HTMLElement, expanded: boolean) {
+      const toggle = card.querySelector<HTMLButtonElement>('[data-toggle-inclusions]')!;
+      const body = card.querySelector<HTMLElement>('[data-inclusions-body]')!;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      body.hidden = !expanded;
+      const label = toggle.querySelector<HTMLElement>('[data-toggle-label]');
+      if (label) label.textContent = expanded ? 'Hide inclusions' : 'Show inclusions';
+      const icon = toggle.querySelector<HTMLElement>('[data-toggle-icon]');
+      if (icon) icon.textContent = expanded ? '\u2212' : '+';
+    }
+
+    function addPackage(pkg: PackagePreset): HTMLElement {
       packageCount += 1;
       const fragment = packageTemplate.content.cloneNode(true) as DocumentFragment;
       const card = fragment.querySelector<HTMLElement>('[data-package]')!;
@@ -458,6 +589,17 @@ const vatRate = formatPercent(q.vat.rate);
       const row = target.closest<HTMLElement>('[data-row]');
       if (row && target.matches('[data-free]')) syncFree(row);
       if (target === discountOn) discountPct.disabled = !discountOn.checked;
+      if (target === packageSearch) applyPackageView();
+      if (target.matches('[data-package-option]')) {
+        const option = target as HTMLInputElement;
+        const pkg = packageForOption(option);
+        const existing = cardEls().filter((card) => card.dataset.packageId === option.value).length;
+        if (option.checked && existing > 0) {
+          packageStatus.textContent = `${pkg.name} is already in the quotation. Adding it again creates a separate package card.`;
+        } else if (!option.checked && packageStatus.textContent.includes('already in the quotation')) {
+          packageStatus.textContent = '';
+        }
+      }
       render();
     });
 
@@ -474,6 +616,26 @@ const vatRate = formatPercent(q.vat.rate);
     form.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
 
+      const toggleInclusions = target.closest<HTMLButtonElement>('[data-toggle-inclusions]');
+      if (toggleInclusions) {
+        const card = toggleInclusions.closest<HTMLElement>('[data-package]')!;
+        setInclusionsExpanded(card, toggleInclusions.getAttribute('aria-expanded') === 'false');
+        return;
+      }
+
+      if (target.closest('#q-package-toggle')) {
+        packagesExpanded = !packagesExpanded;
+        applyPackageView();
+        return;
+      }
+
+      if (target.closest('#q-clear-package-search')) {
+        packageSearch.value = '';
+        applyPackageView();
+        packageSearch.focus();
+        return;
+      }
+
       const restore = target.closest<HTMLButtonElement>('[data-restore]');
       if (restore) {
         const card = restore.closest<HTMLElement>('[data-package]')!;
@@ -482,6 +644,7 @@ const vatRate = formatPercent(q.vat.rate);
           if (!item.free) restored.querySelector<HTMLInputElement>('[data-price]')!.value = item.priceText;
         }
         removedInclusions.set(card, []);
+        setInclusionsExpanded(card, true);
         renumberInclusions();
         syncCard(card);
         render();
@@ -492,6 +655,7 @@ const vatRate = formatPercent(q.vat.rate);
       const addInclusion = target.closest<HTMLButtonElement>('[data-add-inclusion]');
       if (addInclusion) {
         const card = addInclusion.closest<HTMLElement>('[data-package]')!;
+        setInclusionsExpanded(card, true);
         const row = appendInclusion(card, '', true);
         renumberInclusions();
         syncCard(card);
@@ -509,7 +673,7 @@ const vatRate = formatPercent(q.vat.rate);
         renumberInclusions();
         render();
         const next = cardEls()[Math.min(i, cardEls().length - 1)];
-        (next?.querySelector<HTMLInputElement>('[data-package-price]') ?? packageSelect).focus();
+        (next?.querySelector<HTMLInputElement>('[data-package-price]') ?? packageOptionInputs()[0])?.focus();
         packageStatus.textContent = '';
         status.textContent = '';
         return;
@@ -555,23 +719,36 @@ const vatRate = formatPercent(q.vat.rate);
       rowEls().at(-1)!.querySelector<HTMLInputElement>('[data-desc]')!.focus();
     });
 
-    $('q-add-package').addEventListener('click', () => {
-      const pkg = ACTIVE_QUOTE_PACKAGES.find((entry) => entry.id === packageSelect.value);
-      if (!pkg) {
-        packageStatus.textContent = 'Select a package first.';
-        packageSelect.focus();
+    addPackageButton.addEventListener('click', () => {
+      const options = packageOptionInputs();
+      const selected = options
+        .filter((option) => option.checked)
+        .map(packageForOption);
+      if (selected.length === 0) {
+        packageStatus.textContent = 'Select at least one package first.';
+        options[0]?.focus();
         return;
       }
-      const card = addPackage(pkg);
+
+      // Duplicates are allowed deliberately, but each instance is a new card with its own group id.
+      const duplicates = selected.filter((pkg) => cardEls().some((card) => card.dataset.packageId === pkg.id));
+      const cards = selected.map((pkg) => addPackage(pkg));
+      for (const option of options) option.checked = false;
       renumberInclusions();
       render();
-      const count = pkg.inclusions.length;
-      packageStatus.textContent = count
-        ? `${pkg.name} added with ${count} complimentary item${count === 1 ? '' : 's'}. Enter the package price.`
-        : `${pkg.name} added. Enter the package price.`;
-      packageSelect.value = '';
       status.textContent = '';
-      card.querySelector<HTMLInputElement>('[data-package-price]')!.focus();
+
+      const names = selected.map((pkg) => pkg.name).join(', ');
+      const added = selected.length === 1
+        ? `${selected[0].name} added${selected[0].inclusions.length ? ` with ${selected[0].inclusions.length} complimentary item${selected[0].inclusions.length === 1 ? '' : 's'}` : ''}. Enter the package price.`
+        : `${selected.length} packages added: ${names}. Enter each package price.`;
+      const duplicateNote = duplicates.length
+        ? ` ${duplicates.length === 1
+          ? `${duplicates[0].name} was already in the quotation — added as an additional independent card.`
+          : `${duplicates.map((pkg) => pkg.name).join(', ')} were already in the quotation — added as additional independent cards.`}`
+        : '';
+      packageStatus.textContent = added + duplicateNote;
+      cards[0].querySelector<HTMLInputElement>('[data-package-price]')!.focus();
     });
 
     async function fetchBytes(url: string): Promise<Uint8Array> {
@@ -641,6 +818,7 @@ const vatRate = formatPercent(q.vat.rate);
     });
 
     renumber();
+    applyPackageView();
     render();
   }
 </script>
