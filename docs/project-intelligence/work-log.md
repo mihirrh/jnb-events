@@ -2,6 +2,14 @@
 
 A concise record of significant changes. This is not a copy of the Git history; routine edits, dependency bumps and copy changes are omitted. Dates come from the repository history where available.
 
+## 2026-12-26 — Quote builder: multi-package selection
+
+- Replaced the single-package dropdown on `/quote/` with an accessible checkbox list of every active preset from `src/data/quote-packages.ts`. Each option shows the package name, an inclusion summary, an "Already in quotation" badge when applicable, a live selected count, and one action button whose label reflects the count (`Add 1 package`, `Add 3 packages`); the button is disabled with no selection. The list is responsive and every option has a 44px+ touch target.
+- One click adds all selected packages as separate cards, resetting the selection afterwards. Existing cards are never overwritten, prices start blank per card, and each instance gets a unique sequential group id. Duplicates are supported intentionally: selecting a package already in the quotation explains that another independent card will be added, and the post-add status repeats this clearly.
+- Added a per-card collapse/expand control for **What's included** with `aria-expanded` and `aria-controls`; collapsing hides only the inclusion list and never changes totals. Add/restore inclusion re-expands the card automatically. Package cards, inclusion rows, individual items, pence maths, discount/VAT order and the separate Package details / Additional items PDF sections are unchanged.
+- Extended `scripts/check-quote.mjs` for selection counts, one-action multi-add, selection reset, duplicate badges and warnings, unique group ids for repeated presets, independent prices/titles/inclusions, collapse/expand, removing one package without touching others, unchanged Individual items, combined subtotal/discount/VAT and multi-package PDF pagination, plus updated phone tap-target checks. Verified with `npm run check`, `npm run build` (47 pages) and `npm run check:quote`.
+- Updated `business-rules.md`, `architecture.md` and `README.md`.
+
 ## 2026-12-22 — GSC indexing remediation and technical SEO audit
 
 - Triaged the 2026-12-22 Search Console coverage export (5 redirects, 2 noindex, 1 404, 2 alternative canonicals, 4 discovered-not-indexed): no crawl-blocking code defect was present, but each reason was traced to source/config or expected Cloudflare behaviour.

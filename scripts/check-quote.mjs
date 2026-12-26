@@ -1,7 +1,8 @@
 /**
  * End-to-end test of the quote builder in a real browser: live totals, discount and VAT switches,
- * add / remove line items, package presets and their free inclusions, and actual "Download PDF"
- * files (the default quotation is 4 pages; a package-heavy quotation must paginate further).
+ * add / remove line items, multi-package selection (checkboxes, counts, duplicate warnings, per-card
+ * collapse and independent inclusions), package presets and their free inclusions, and actual
+ * "Download PDF" files (the default quotation is 4 pages; a package-heavy quotation must paginate further).
  *   node scripts/check-quote.mjs     (run `npm run build` first)
  */
 import { chromium } from 'playwright';
@@ -147,25 +148,39 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   });
   expect(order, tag('Packages section appears above Individual items'));
 
-  const options = await page.locator('#q-package option').allTextContents();
-  expect(options[0].includes('Select a package'), tag(`placeholder option (${options[0]})`));
-  expect(options.includes('6 Pillar Mandap'), tag('6 Pillar Mandap is offered'));
-  expect(options.includes('4 Pillar Mandap'), tag('4 Pillar Mandap is offered'));
-  expect(options.includes('BASIC DJ PACKAGE'), tag('BASIC DJ PACKAGE is offered'));
+  // The multi-package picker lists every active preset with accessible checkboxes.
+  const option = (id) => page.locator(`#q-package-options input[data-package-option][value="${id}"]`);
+  expect((await page.locator('#q-package-options input[data-package-option]').count()) === 3, tag('three package checkboxes offered'));
+  const optionText = await page.locator('#q-package-options').innerText();
+  expect(optionText.includes('6 Pillar Mandap'), tag('6 Pillar Mandap is offered'));
+  expect(optionText.includes('4 Pillar Mandap'), tag('4 Pillar Mandap is offered'));
+  expect(optionText.includes('BASIC DJ PACKAGE'), tag('BASIC DJ PACKAGE is offered'));
+  expect(optionText.includes('8 complimentary inclusions'), tag('inclusion summary shown'));
+  expect(await page.locator('#q-add-package').isDisabled(), tag('Add button starts disabled'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add packages', tag('Add button starts with generic label'));
+  expect((await page.locator('#q-package-selected-count').innerText()) === '0 packages selected', tag('zero selection count'));
 
-  // Selecting a package alone, or pressing Add with nothing selected, must not add anything.
-  await page.click('#q-add-package');
-  expect((await page.locator('#q-packages [data-package]').count()) === 0, tag('empty selection adds no package'));
-  expect((await t('q-package-status')).includes('Select a package'), tag('empty selection prompts for a package'));
-  await page.selectOption('#q-package', 'six-pillar-mandap');
+  // Selecting a package alone does not add anything; the count and button label follow the selection.
+  await option('six-pillar-mandap').check();
   expect((await page.locator('#q-packages [data-package]').count()) === 0, tag('selecting does not add a package'));
+  expect((await page.locator('#q-package-selected-count').innerText()) === '1 package selected', tag('one selected count'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 1 package', tag('button reflects one selection'));
+  await option('four-pillar-mandap').check();
+  expect((await page.locator('#q-package-selected-count').innerText()) === '2 packages selected', tag('two selected count'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 2 packages', tag('button reflects two selections'));
+  await option('four-pillar-mandap').uncheck();
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 1 package', tag('button label drops when deselected'));
 
-  // 3. Adding a package touches only the Packages section.
+  // 3. Adding a package touches only the Packages section; selection resets afterwards.
   await page.click('#q-add-package');
   expect((await page.locator('#q-packages [data-package]').count()) === 1, tag('one package card'));
   expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('package did not enter individual items'));
   expect((await page.locator('#q-packages [data-inclusion]').count()) === 8, tag('eight inclusions in the card'));
   expect(await page.locator('#q-packages-empty').isHidden(), tag('packages empty state hidden'));
+  expect(!(await option('six-pillar-mandap').isChecked()), tag('selection clears after adding'));
+  expect(await page.locator('#q-add-package').isDisabled(), tag('Add button disables after selection clears'));
+  expect((await page.locator('#q-package-selected-count').innerText()) === '0 packages selected', tag('selection count resets to zero'));
+  expect((await t('q-package-status')).includes('6 Pillar Mandap added with 8 complimentary items'), tag('status confirms the added package'));
 
   // 4. Inclusions are grouped inside their own package card, never beside individual items.
   expect((await page.locator('#q-rows [data-inclusion]').count()) === 0, tag('no inclusion outside a package card'));
@@ -235,7 +250,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect(await card(0).locator('[data-restore]').isHidden(), tag('restore button hides again'));
 
   // 5. A second, independent package. 4 Pillar Mandap has no inclusions yet.
-  await page.selectOption('#q-package', 'four-pillar-mandap');
+  await option('four-pillar-mandap').check();
   await page.click('#q-add-package');
   expect((await page.locator('#q-packages [data-package]').count()) === 2, tag('second package card'));
   expect((await card(1).locator('[data-inclusion]').count()) === 0, tag('second package starts with no inclusions'));
@@ -290,7 +305,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   };
 
   // 13–15. The PDF distinguishes packages from additional items and keeps paginating.
-  await page.selectOption('#q-package', 'six-pillar-mandap');
+  await option('six-pillar-mandap').check();
   await page.click('#q-add-package');
   await page.locator('#q-packages [data-package]').nth(1).locator('[data-package-price]').fill('1200');
   // A fresh package always starts from the untouched preset, not from an edited quotation.
@@ -304,8 +319,11 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   expect((await t('q-status')).includes('downloaded'), tag('package PDF status message'));
 
   for (let i = 0; i < 2; i += 1) {
-    await page.selectOption('#q-package', 'six-pillar-mandap');
+    await option('six-pillar-mandap').check();
+    expect((await page.locator('[data-package-option-row="six-pillar-mandap"] [data-package-present]').textContent()).includes('Already in quotation'), tag('already-present package is marked before adding'));
+    expect((await t('q-package-status')).includes('already in the quotation'), tag('duplicate selection is explained before adding'));
     await page.click('#q-add-package');
+    expect((await option('six-pillar-mandap').isChecked()) === false, tag('selection resets after duplicate addition'));
     await page.locator('#q-packages [data-package]').nth(2 + i).locator('[data-package-price]').fill('1200');
   }
   expect((await page.locator('#q-packages [data-package]').count()) === 4, tag('four package cards'));
@@ -353,6 +371,165 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await ctx.close();
 }
 
+// Multi-package selection: select several packages at once, add duplicates deliberately and keep
+// every card, inclusion group, price and calculation independent.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const t = (id) => page.locator(`#${id}`).innerText();
+  const tag = (m) => `multi-package: ${m}`;
+  const option = (id) => page.locator(`#q-package-options input[data-package-option][value="${id}"]`);
+  const cards = () => page.locator('#q-packages [data-package]');
+  const card = (n) => cards().nth(n);
+
+  await page.goto(`${BASE}/quote/`);
+  const individualBefore = await page.locator('#q-rows [data-row]').evaluateAll((rows) => rows.map((row) => ({
+    desc: row.querySelector('[data-desc]').value,
+    price: row.querySelector('[data-price]').value,
+    free: row.querySelector('[data-free]').checked,
+  })));
+
+  // 1-2. Select all three active packages together; count, label and disabled state follow selection.
+  expect((await t('q-package-selected-count')) === '0 packages selected', tag('starts at zero selected'));
+  expect(await page.locator('#q-add-package').isDisabled(), tag('Add disabled with no selection'));
+  await option('six-pillar-mandap').check();
+  await option('four-pillar-mandap').check();
+  await option('basic-dj-package').check();
+  expect((await t('q-package-selected-count')) === '3 packages selected', tag('count shows three selected'));
+  expect((await page.locator('#q-add-package').textContent()).trim() === 'Add 3 packages', tag('button says Add 3 packages'));
+  expect(!(await page.locator('#q-add-package').isDisabled()), tag('Add enabled with selection'));
+  expect((await cards().count()) === 0, tag('selection alone adds nothing'));
+
+  // 3-4. Add all selected packages in one action; selection resets afterwards.
+  await page.click('#q-add-package');
+  expect((await cards().count()) === 3, tag('three cards added in one action'));
+  expect((await page.locator('#q-package-options input[data-package-option]:checked').count()) === 0, tag('selection resets after add'));
+  expect((await t('q-package-selected-count')) === '0 packages selected', tag('count resets after add'));
+  expect(await page.locator('#q-add-package').isDisabled(), tag('Add disabled after reset'));
+  expect((await t('q-package-status')).includes('3 packages added'), tag('status confirms all three packages'));
+  expect((await t('q-package-status')).includes('6 Pillar Mandap') && (await t('q-package-status')).includes('BASIC DJ PACKAGE'), tag('status names added packages'));
+
+  // 6. Multiple different packages each get their own card and grouped inclusions.
+  expect((await card(0).locator('[data-package-name]').inputValue()) === '6 Pillar Mandap', tag('first card name'));
+  expect((await card(1).locator('[data-package-name]').inputValue()) === '4 Pillar Mandap', tag('second card name'));
+  expect((await card(2).locator('[data-package-name]').inputValue()) === 'BASIC DJ PACKAGE', tag('third card name'));
+  expect((await card(0).locator('[data-inclusion]').count()) === 8, tag('first package has eight inclusions'));
+  expect((await card(1).locator('[data-inclusion]').count()) === 0, tag('second package has no preset inclusions'));
+  expect((await card(2).locator('[data-inclusion]').count()) === 7, tag('third package has seven inclusions'));
+  for (const n of [0, 1, 2]) expect((await card(n).locator('[data-package-price]').inputValue()) === '', tag(`card ${n + 1} price starts blank`));
+  expect((await t('q-total')) === '—', tag('blank package prices pause totals'));
+
+  // 10. Inclusions stay grouped inside their own card.
+  const firstInclusions = await card(0).locator('[data-inclusion] [data-desc]').evaluateAll((els) => els.map((e) => e.value));
+  expect(firstInclusions.length === 8 && firstInclusions[0] === '6 Ornate Bridal Chairs', tag('first card owns its own inclusions'));
+  const basicInclusions = await card(2).locator('[data-inclusion] [data-desc]').evaluateAll((els) => els.map((e) => e.value));
+  expect(basicInclusions.length === 7 && basicInclusions[0] === 'Digital Sound System - 2 Bass Bin/2 Top Speakers', tag('third card owns its own inclusions'));
+
+  // 5, 7-8. Duplicate protection marks existing packages, explains the extra instance and still allows it.
+  const badge = page.locator('[data-package-option-row="six-pillar-mandap"] [data-package-present]');
+  expect(!(await badge.isHidden()), tag('existing package badge visible'));
+  expect((await badge.textContent()).includes('Already in quotation'), tag('badge says already in quotation'));
+  await option('six-pillar-mandap').check();
+  expect((await t('q-package-status')).includes('already in the quotation'), tag('selecting duplicate warns before adding'));
+  expect((await cards().count()) === 3, tag('duplicate warning does not add a card'));
+  await page.click('#q-add-package');
+  expect((await cards().count()) === 4, tag('duplicate package added intentionally as a fourth card'));
+  expect((await card(3).locator('[data-package-name]').inputValue()) === '6 Pillar Mandap', tag('duplicate card uses preset name'));
+  expect((await card(3).locator('[data-inclusion]').count()) === 8, tag('duplicate card gets its own inclusions'));
+  expect((await t('q-package-status')).includes('additional independent card'), tag('status explains the duplicate instance'));
+  expect((await badge.textContent()).includes('(2)'), tag('badge counts both instances'));
+  expect((await card(0).locator('[data-inclusion] [data-desc]').first().inputValue()) === '6 Ornate Bridal Chairs', tag('first card untouched by duplicate add'));
+  expect((await page.locator('#q-rows [data-row]').count()) === 6, tag('individual items still six after adds'));
+
+  const instances = await cards().evaluateAll((els) => els.map((e) => ({ pkg: e.dataset.packageId, group: e.dataset.groupId })));
+  expect(instances.length === 4, tag('four instances present'));
+  expect(new Set(instances.map((i) => i.group)).size === 4 && instances.every((i) => i.group), tag('all group ids are unique'));
+  expect(instances[0].pkg === instances[3].pkg && instances[0].group !== instances[3].group, tag('duplicate preset ids keep distinct group ids'));
+  expect(instances[0].group === 'pkg-1' && instances[3].group === 'pkg-4', tag(`group ids continue uniquely (${instances.map((i) => i.group).join()})`));
+
+  // 9, 11. Prices, titles and inclusions stay editable per instance; collapse/expand works independently.
+  await card(0).locator('[data-package-price]').fill('1500');
+  await card(1).locator('[data-package-price]').fill('800');
+  await card(2).locator('[data-package-price]').fill('750');
+  await card(3).locator('[data-package-price]').fill('1100');
+  expect((await t('q-subtotal')) === '£6,775.00', tag(`combined subtotal with four packages (${await t('q-subtotal')})`));
+  expect(Number(await card(0).locator('[data-package-price]').inputValue()) === 1500, tag('first package price preserved'));
+  expect((await card(3).locator('[data-package-price]').inputValue()) === '1100', tag('duplicate package price independent'));
+  await card(3).locator('[data-package-name]').fill('6 Pillar Mandap — second booking');
+  expect((await card(0).locator('[data-package-name]').inputValue()) === '6 Pillar Mandap', tag('editing duplicate title leaves original'));
+  await card(3).locator('[data-inclusion]').first().locator('[data-desc]').fill('Second booking bridal chairs');
+  await card(3).locator('[data-inclusion]').first().locator('[data-free]').uncheck();
+  await card(3).locator('[data-inclusion]').first().locator('[data-price]').fill('25.50');
+  expect((await t('q-subtotal')) === '£6,800.50', tag('charged inclusion on duplicate updates combined subtotal'));
+  expect((await card(0).locator('[data-inclusion]').first().locator('[data-desc]').inputValue()) === '6 Ornate Bridal Chairs', tag('original card inclusion unaffected'));
+  expect(await card(0).locator('[data-inclusion]').first().locator('[data-free]').isChecked(), tag('original inclusion still free'));
+
+  const toggle0 = card(0).locator('[data-toggle-inclusions]');
+  const body0 = card(0).locator('[data-inclusions-body]');
+  expect((await toggle0.getAttribute('aria-expanded')) === 'true', tag('card starts expanded'));
+  expect(!(await body0.isHidden()), tag('inclusions body visible initially'));
+  await toggle0.click();
+  expect((await toggle0.getAttribute('aria-expanded')) === 'false', tag('collapse updates aria-expanded'));
+  expect(await body0.isHidden(), tag('collapse hides inclusions body'));
+  expect((await toggle0.textContent()).includes('Show inclusions'), tag('collapse label says Show inclusions'));
+  expect(!(await card(3).locator('[data-inclusions-body]').isHidden()), tag('collapsing one card leaves another expanded'));
+  expect((await t('q-subtotal')) === '£6,800.50', tag('collapse does not change totals'));
+  expect((await card(0).locator('[data-inclusion]').count()) === 8, tag('collapsed inclusions remain in the card'));
+  await toggle0.click();
+  expect((await toggle0.getAttribute('aria-expanded')) === 'true', tag('expand updates aria-expanded'));
+  expect(!(await body0.isHidden()), tag('expand shows inclusions body'));
+
+  // 12-13. Removing one package leaves every other package and every individual item intact.
+  const removedGroup = instances[1].group;
+  await card(1).locator('[data-remove-package]').click();
+  expect((await cards().count()) === 3, tag('one package removed'));
+  const afterRemoval = await cards().evaluateAll((els) => els.map((e) => ({ pkg: e.dataset.packageId, group: e.dataset.groupId })));
+  expect(!afterRemoval.some((i) => i.group === removedGroup), tag('removed instance is gone'));
+  expect(new Set(afterRemoval.map((i) => i.group)).size === 3, tag('remaining group ids still unique'));
+  expect((await t('q-subtotal')) === '£6,000.50', tag(`subtotal drops only removed package (${await t('q-subtotal')})`));
+  expect(Number(await card(0).locator('[data-package-price]').inputValue()) === 1500, tag('first package unaffected by removal'));
+  expect((await card(1).locator('[data-package-name]').inputValue()) === 'BASIC DJ PACKAGE', tag('third card shifts into place intact'));
+  expect(Number(await card(2).locator('[data-package-price]').inputValue()) === 1100, tag('duplicate package unaffected by removal'));
+  expect((await card(2).locator('[data-inclusion]').first().locator('[data-desc]').inputValue()) === 'Second booking bridal chairs', tag('duplicate inclusions unaffected by removal'));
+  expect((await card(2).locator('[data-inclusion]').first().locator('[data-price]').inputValue()) === '25.50', tag('duplicate charged inclusion stays priced'));
+  expect((await card(0).locator('[data-inclusion]').count()) === 8, tag('first package inclusions intact'));
+  expect((await card(1).locator('[data-inclusion]').count()) === 7, tag('BASIC DJ inclusions intact'));
+
+  const individualAfter = await page.locator('#q-rows [data-row]').evaluateAll((rows) => rows.map((row) => ({
+    desc: row.querySelector('[data-desc]').value,
+    price: row.querySelector('[data-price]').value,
+    free: row.querySelector('[data-free]').checked,
+  })));
+  expect(JSON.stringify(individualAfter) === JSON.stringify(individualBefore), tag('individual items unchanged through all package actions'));
+  expect((await page.locator('#q-rows [data-inclusion]').count()) === 0, tag('no package inclusions leaked into individual items'));
+
+  // 14. Combined subtotal, discount and VAT (VAT after discount) stay exact.
+  await page.check('#q-discount-on');
+  await page.fill('#q-discount-pct', '10');
+  await page.check('#q-vat-on');
+  expect((await t('q-discount')) === '–£600.05', tag('discount on combined subtotal'));
+  expect((await t('q-vat')) === '£1,080.09', tag('VAT after discount'));
+  expect((await t('q-total')) === '£6,480.54', tag('final total'));
+
+  // 15. The PDF prints the multiple package instances and stays within pagination bounds.
+  await page.fill('#q-client', 'Priya & Raj Patel');
+  await page.fill('#q-date', '2027-06-14');
+  await page.fill('#q-venue', 'The Grand Hall, Leicester');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#q-download')]);
+  const buf = readFileSync(await file.path());
+  const pages = (buf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+  expect(buf.subarray(0, 5).toString() === '%PDF-', tag('multi-package PDF is valid'));
+  expect(file.suggestedFilename() === 'JNB-Events-Quotation-priya-raj-patel-14-06-2027.pdf', tag('PDF filename'));
+  expect(pages >= 5, tag(`multi-package PDF includes package detail pages (found ${pages})`));
+  expect(pages <= 10, tag(`multi-package PDF pagination stays reasonable (${pages})`));
+  expect((await t('q-status')).includes('downloaded'), tag('PDF status message'));
+  expect(errors.length === 0, tag(`console/page errors: ${errors.join(' | ')}`));
+  await ctx.close();
+}
+
 // The BASIC DJ PACKAGE preset: seven complimentary inclusions, blank price (the owner types £750).
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -364,7 +541,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   const tag = (m) => `basic-dj: ${m}`;
 
   await page.goto(`${BASE}/quote/`);
-  await page.selectOption('#q-package', 'basic-dj-package');
+  await page.check('#q-package-options input[value="basic-dj-package"]');
   await page.click('#q-add-package');
   const card = page.locator('#q-packages [data-package]').first();
   expect((await page.locator('#q-packages [data-package]').count()) === 1, tag('one package card'));
@@ -463,7 +640,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   await page.fill('#q-price-1', '1250');
 
   // Package main price follows the same rules.
-  await page.selectOption('#q-package', 'six-pillar-mandap');
+  await page.check('#q-package-options input[value="six-pillar-mandap"]');
   await page.click('#q-add-package');
   const pkg = page.locator('#q-packages [data-package]').first();
   await pkg.locator('[data-package-price]').fill('10.999');
@@ -509,7 +686,7 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/quote/`);
-  await page.selectOption('#q-package', 'six-pillar-mandap');
+  await page.check('#q-package-options input[value="six-pillar-mandap"]');
   await page.click('#q-add-package');
   expect((await page.locator('#q-packages [data-package]').count()) === 1, 'packages mobile: card added');
   expect((await page.locator('#q-packages [data-inclusion]').count()) === 8, 'packages mobile: inclusions grouped');
@@ -517,9 +694,14 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow <= 0, `packages mobile: horizontal overflow ${overflow}px`);
   const small = await page.evaluate(() =>
-    [...document.querySelectorAll('#quote-form select, #quote-form button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || r.width < 43); }).length,
+    [...document.querySelectorAll('#quote-form button, #quote-form label:has(input[type=checkbox])')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || r.width < 43); }).length,
   );
   expect(small === 0, `packages mobile: ${small} controls under 44px`);
+  // The picker itself must be tappable on a phone too.
+  const pickerSmall = await page.evaluate(() =>
+    [...document.querySelectorAll('#q-package-options label')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43 || r.width < 43); }).length,
+  );
+  expect(pickerSmall === 0, `packages mobile: ${pickerSmall} picker options under 44px`);
   await ctx.close();
 }
 
